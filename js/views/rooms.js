@@ -4,7 +4,7 @@ import { Sync } from "../sync.js";
 import { Store, peekProgress } from "../store.js";
 import { esc } from "../util.js";
 
-const SRC = { "built-in": "Built-in", team: "Team", device: "This device only" };
+const SRC = { "built-in": "On the site", team: "Team", device: "This device only" };
 export function renderRooms(el, ctx) {
   const list = Rooms.list(), canCreate = Sync.isAdmin;
   const card = r => {

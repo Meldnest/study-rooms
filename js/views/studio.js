@@ -6,18 +6,19 @@ import { LLM, PROVIDERS } from "../llm.js";
 import { generateRoom, chatbotPrompt, DEFAULT_BRIEF } from "../generator.js";
 import { SPEC_TEXT, validateRoom, normalizeRoom, roomStats } from "../roomspec.js";
 import { esc, copyText } from "../util.js";
+import { Publisher, tokenUrl } from "../publisher.js";
 
 let tab = "generate", brief = { ...DEFAULT_BRIEF }, result = null, running = null, logLines = [], editId = null;
 
 export function renderStudio(el, ctx, params = {}) {
   if (params.edit) { tab = "edit"; editId = params.edit; }
   if (Sync.configured && !Sync.isAdmin) { el.innerHTML = `<h2>Room Studio</h2><p class="empty">Only admins can create and edit rooms.</p>`; return; }
-  const tabs = [["generate", "Generate with AI"], ["import", "Import JSON"], ["edit", "Edit a room"], ["spec", "Specification"]];
+  const tabs = [["generate", "Generate with AI"], ["import", "Import JSON"], ["edit", "Edit a room"], ["publish", "Publishing"], ["spec", "Specification"]];
   el.innerHTML = `<h2>Room Studio</h2><p class="mut">Add a study room for any exam or subject. Every room follows one specification, so the app's paths, flashcards, quizzes, practice papers and reviews work the same way in all of them.</p>
    <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}</button>`).join("")}</div><div data-pane></div>`;
   const pane = el.querySelector("[data-pane]");
   el.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; renderStudio(el, ctx); } });
-  ({ generate: paneGenerate, import: paneImport, edit: paneEdit, spec: paneSpec })[tab](pane, ctx);
+  ({ generate: paneGenerate, import: paneImport, edit: paneEdit, publish: panePublish, spec: paneSpec })[tab](pane, ctx);
 }
 
 // ---------- shared: check + save ----------
@@ -36,13 +37,39 @@ function saveButtons(pack, check, source) {
   if (check.errors.length) return `<button data-dl>Download JSON</button>`;
   const team = Sync.configured && Sync.isAdmin;
   return `${team ? `<button class="pri" data-to="team-draft">Save to team as draft</button><button data-to="team-pub">Save and publish to team</button>` : ""}
-   <button ${team ? "" : 'class="pri"'} data-to="device">Save on this device</button><button data-dl>Download JSON (to add to the repo)</button>`;
+   <button ${team ? "" : 'class="pri"'} data-to="device">Save on this device</button>${siteButton()}<button data-dl>Download JSON</button>
+   ${audioPicker()}`;
+}
+const siteButton = (label = "Publish to site") => `<button data-site>${label}${Publisher.connected ? (Publisher.settings.mode === "direct" ? " now" : " (pull request)") : "…"}</button>`;
+const audioPicker = () => `<details class="small"><summary>Add recorded audio to the site version (optional MP3s)</summary><input type="file" accept="audio/mpeg,.mp3" multiple data-audio-files aria-label="Audio files to publish with the room"><p class="mut">Each file becomes a lesson track; edit its chapters later in the JSON.</p></details>`;
+
+// Publish a pack to the site repository (pull request or direct), with optional MP3s.
+async function publishToSite(pack, root, out, ctx) {
+  if (!Publisher.connected) { out.innerHTML = `Connect GitHub first: <button data-gotab="publish">open Publishing</button>`; return; }
+  const files = [...(root.querySelector("[data-audio-files]")?.files || [])];
+  const p = structuredClone(pack), audio = [];
+  for (const f of files) {
+    const slug = f.name.toLowerCase().replace(/\.mp3$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const durationSec = await new Promise(res => { const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => res(Math.round(a.duration) || 0); a.onerror = () => res(0); a.src = URL.createObjectURL(f); });
+    const file = `audio/${slug}.mp3`;
+    if (!p.audio.some(a => a.file === file)) p.audio.push({ id: "a-" + slug, title: f.name.replace(/\.mp3$/i, ""), file, durationSec, kind: "lesson", domain: p.domains[0]?.id || "ALL", chapters: [], transcript: "" });
+    audio.push({ file, blob: f });
+  }
+  out.innerHTML = `<span class="mut">Publishing ${esc(p.title)} to ${esc(Publisher.settings.repo)}…</span>`;
+  try {
+    const r = await Publisher.publishRoom(p, {});
+    out.innerHTML = r.mode === "direct"
+      ? `Committed to ${esc(Publisher.settings.branch)}. The pipeline is deploying it now (about a minute): <a href="${esc(r.url)}" target="_blank" rel="noopener">view commit</a>.`
+      : `Pull request #${r.number} opened. The pipeline checks it; merge it here under Publishing or on GitHub to make it live: <a href="${esc(r.url)}" target="_blank" rel="noopener">open pull request</a>.`;
+  } catch (err) { out.innerHTML = `<span class="err">${esc(err.message)}</span>`; }
 }
 function bindSave(box, getPack, ctx, { allowOverwrite = false } = {}) {
   box.addEventListener("click", async e => {
-    const b = e.target.closest("[data-to],[data-dl],[data-openroom]"); if (!b) return;
+    const b = e.target.closest("[data-to],[data-dl],[data-openroom],[data-site],[data-gotab]"); if (!b) return;
     const pack = getPack(), out = box.querySelector("[data-saved]");
     if ("dl" in b.dataset) return download(pack);
+    if (b.dataset.gotab) { tab = b.dataset.gotab; return ctx.go("studio"); }
+    if ("site" in b.dataset) return publishToSite(pack, box, out, ctx);
     if (b.dataset.openroom) return ctx.openRoom(b.dataset.openroom);
     const src = Rooms.sourceOf(pack.id), target = b.dataset.to.startsWith("team") ? "team" : "device";
     if (src && src !== target && !(allowOverwrite && src === target)) { out.innerHTML = `<span class="err">A ${src} room already uses the id "${esc(pack.id)}". Change "id" in the JSON (Edit tab) and save again.</span>`; return; }
@@ -166,33 +193,38 @@ function paneImport(el, ctx) {
 function paneEdit(el, ctx) {
   const list = Rooms.list();
   if (!editId || !list.some(r => r.id === editId)) editId = (list.find(r => Rooms.canEdit(r.id, Sync.role)) || list[0])?.id;
-  el.innerHTML = `<section class="panel"><div class="row"><label class="inl">Room <select data-pick>${list.map(r => `<option value="${esc(r.id)}" ${r.id === editId ? "selected" : ""}>${esc(r.title)} (${r.source})</option>`).join("")}</select></label></div>
+  el.innerHTML = `<section class="panel"><div class="row"><label class="inl">Room <select data-pick>${list.map(r => `<option value="${esc(r.id)}" ${r.id === editId ? "selected" : ""}>${esc(r.title)} (${({ "built-in": "on the site", team: "team", device: "this device" })[r.source] || r.source})</option>`).join("")}</select></label></div>
    <div data-ed><p class="mut">Loading…</p></div></section>`;
   el.querySelector("[data-pick]").addEventListener("change", e => { editId = e.target.value; paneEdit(el, ctx); });
   const box = el.querySelector("[data-ed]");
   Rooms.getRaw(editId).then(raw => {
-    const src = Rooms.sourceOf(editId), editable = Rooms.canEdit(editId, Sync.role), team = src === "team" ? Sync.rooms[editId] : null;
-    box.innerHTML = `${src === "built-in" ? `<p class="msg warn small">Built-in rooms live in the repository (<code>rooms/${esc(editId)}/room.json</code>). Download, edit, and commit to change them, or save a copy under a new id.</p>` : ""}
-     ${team ? `<p class="small">${team.published ? "Published: all members can see it." : "Draft: only admins can see it."} Last saved by ${esc(team.updatedBy || "?")}.</p>` : ""}
+    const src = Rooms.sourceOf(editId), team = src === "team" ? Sync.rooms[editId] : null;
+    const site = src === "built-in", siteOK = Sync.isAdmin && Publisher.connected, editable = site ? siteOK : Rooms.canEdit(editId, Sync.role);
+    box.innerHTML = `${site ? `<p class="msg ${siteOK ? "ok" : "warn"} small">This room is on the site (<code>rooms/${esc(editId)}/room.json</code> in ${esc(Publisher.settings.repo || "the repository")}). ${siteOK ? `Changes are published through the pipeline${Publisher.settings.mode === "direct" ? " directly" : " as a pull request"}.` : `Connect GitHub under <button class="linkbtn" data-gotab="publish">Publishing</button> to change it from here, or download, edit and commit.`}</p>` : ""}
+     ${team ? `<p class="small">${team.published ? "Published to the team: all members can see it." : "Team draft: only admins can see it."} Last saved by ${esc(team.updatedBy || "?")}.${Rooms.list().some(r => r.id === editId && r.source === "built-in") ? " A site version with this id exists and takes precedence." : ""}</p>` : ""}
      <label class="block">Room JSON<textarea data-json rows="18" spellcheck="false">${esc(JSON.stringify(raw, null, 1))}</textarea></label>
      <div class="row"><button data-check>Check</button>
-      ${editable ? `<button class="pri" data-save>Save changes</button>${team ? `<button data-pub>${team.published ? "Unpublish" : "Publish to team"}</button>` : ""}<button data-reviewed>Mark as reviewed</button><button data-del>Delete room</button>` : ""}
-      <button data-dl>Download JSON</button></div><div data-out role="status"></div>`;
+      ${editable && !site ? `<button class="pri" data-save>Save changes</button>${team ? `<button data-pub>${team.published ? "Unpublish from team" : "Publish to team"}</button>` : ""}<button data-reviewed>Mark as reviewed</button>${siteButton()}<button data-del>Delete room</button>` : ""}
+      ${editable && site ? `${siteButton("Publish changes to site").replace("data-site", 'class="pri" data-site')}<button data-reviewed>Mark as reviewed and publish</button><button data-unsite>Remove from site</button>` : ""}
+      <button data-dl>Download JSON</button></div>${editable ? audioPicker() : ""}<div data-out role="status"></div>`;
     const out = box.querySelector("[data-out]"), ta = box.querySelector("[data-json]");
-    const parse = () => { try { return normalizeRoom({ ...JSON.parse(ta.value), source: { type: "edited", ...(JSON.parse(ta.value).source || {}) } }); } catch (e) { out.innerHTML = `<p class="err">That isn't valid JSON: ${esc(e.message)}</p>`; return null; } };
+    const parse = () => { try { const raw = JSON.parse(ta.value); return normalizeRoom({ ...raw, source: { ...(raw.source || {}), type: raw.source?.type === "repo" ? "repo" : raw.source?.type || "edited" } }); } catch (e) { out.innerHTML = `<p class="err">That isn't valid JSON: ${esc(e.message)}</p>`; return null; } };
+    const valid = p => { const c = validateRoom(p); if (c.errors.length) out.innerHTML = `<div class="msg bad">Fix these first:<ul>${c.errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`; else if (p.id !== editId) out.innerHTML = `<p class="err">Changing "id" makes a new room: use Import JSON for that.</p>`; return !c.errors.length && p.id === editId; };
     box.addEventListener("click", async e => {
       const b = e.target.closest("button"); if (!b) return;
-      const p = "dl" in b.dataset || "check" in b.dataset || "save" in b.dataset || "reviewed" in b.dataset ? parse() : null;
+      if (b.dataset.gotab) { tab = b.dataset.gotab; return ctx.go("studio"); }
+      const p = ["dl", "check", "save", "reviewed", "site"].some(k => k in b.dataset) ? parse() : null;
       try {
         if ("dl" in b.dataset && p) download(p);
         if ("check" in b.dataset && p) { const c = validateRoom(p); out.innerHTML = c.errors.length ? `<div class="msg bad"><ul>${c.errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="msg ok">Valid.${c.warnings.length ? ` ${c.warnings.length} warnings: ${esc(c.warnings.slice(0, 5).join(" "))}` : ""}</div>`; }
+        if ("reviewed" in b.dataset && p) { p.source = { ...(p.source || {}), reviewed: true, reviewedAt: new Date().toISOString() }; ta.value = JSON.stringify(p, null, 1); }
+        if (("site" in b.dataset || ("reviewed" in b.dataset && site)) && p) { if (valid(p)) await publishToSite(p, box, out, ctx); return; }
         if (("save" in b.dataset || "reviewed" in b.dataset) && p) {
-          if ("reviewed" in b.dataset) { p.source = { ...(p.source || {}), reviewed: true, reviewedAt: new Date().toISOString() }; ta.value = JSON.stringify(p, null, 1); }
-          const c = validateRoom(p); if (c.errors.length) { out.innerHTML = `<div class="msg bad">Fix these first:<ul>${c.errors.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`; return; }
-          if (p.id !== editId) { out.innerHTML = `<p class="err">Changing "id" makes a new room: use Import JSON for that.</p>`; return; }
+          if (!valid(p)) return;
           if (src === "team") await Sync.saveRoom(p, { published: !!team.published }); else Rooms.saveDevice(p);
           out.innerHTML = `<p class="msg ok">Saved.</p>`; ctx.roomsChanged();
         }
+        if ("unsite" in b.dataset) { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "Click again: remove from the site for everyone"; return; } const r = await Publisher.unpublishRoom(editId); out.innerHTML = `<p class="msg ok">${r.mode === "direct" ? "Removal committed; the pipeline is deploying it." : `Removal pull request #${r.number} opened: <a href="${esc(r.url)}" target="_blank" rel="noopener">review it</a>.`}</p>`; }
         if ("pub" in b.dataset) { await Sync.setPublished(editId, !team.published); ctx.roomsChanged(); setTimeout(() => paneEdit(el, ctx), 600); }
         if ("del" in b.dataset) { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = "Click again: delete for everyone"; return; } if (src === "team") await Sync.deleteRoom(editId); else Rooms.deleteDevice(editId); editId = null; ctx.roomsChanged(); setTimeout(() => paneEdit(el, ctx), 600); }
       } catch (err) { out.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
@@ -205,4 +237,45 @@ function paneSpec(el) {
   el.innerHTML = `<section class="panel"><h3>Room pack specification</h3><p class="mut small">Every room, however it was made, is one JSON file in this format. The same text is given to the AI when it generates a room. Full reference: <code>docs/ROOM-SPEC.md</code>; machine-readable: <a href="rooms/room.schema.json" target="_blank" rel="noopener">room.schema.json</a>; worked example: <a href="rooms/cka/room.json" target="_blank" rel="noopener">the CKA room</a>.</p>
    <pre><button class="copy">Copy</button><code>${esc(SPEC_TEXT)}</code></pre></section>`;
   el.addEventListener("click", e => { const b = e.target.closest(".copy"); if (b) copyText(b, b.parentElement.querySelector("code").textContent); });
+}
+
+// ---------- publishing ----------
+function panePublish(el, ctx) {
+  const s = Publisher.settings;
+  el.innerHTML = `<section class="panel"><h3>How publishing works</h3>
+   <ol class="small"><li><b>This device</b>: drafts only you can see.</li>
+    <li><b>Team</b> (needs multi-user): instant, private to invited members, no review step.</li>
+    <li><b>Site</b>: committed to the Git repository, checked by the pipeline (tests + room validation), deployed to everyone in about a minute. Versioned, reviewable, reversible. The repository is public, so use Team for confidential rooms.</li></ol>
+   <p class="small mut">Pull request mode (recommended) lets you or a colleague check a room on GitHub before it goes live; Direct mode publishes immediately. Code changes follow the same path: push or merge to <code>main</code> and the pipeline deploys.</p></section>
+  <section class="panel"><h3>Connect GitHub</h3>
+   <p class="small mut">Needs a fine-grained token with Contents and Pull requests: Read and write (and Actions: Read for status) on this one repository. It stays on this device and is sent only to GitHub. <a href="${esc(tokenUrl(s.repo))}" target="_blank" rel="noopener">Create a token with those settings</a>, choose <i>Only select repositories</i> → the site repo, then paste it here.</p>
+   <div class="form2"><label>Repository<input data-p="repo" value="${esc(s.repo)}" placeholder="Meldnest/study-rooms"></label>
+    <label>Branch<input data-p="branch" value="${esc(s.branch)}"></label>
+    <label>Token<input type="password" data-p="token" value="${esc(s.token)}" placeholder="github_pat_…" autocomplete="off"></label></div>
+   <fieldset class="row small"><legend class="sr">Publish mode</legend><label class="inl"><input type="radio" name="pmode" value="pr" ${s.mode !== "direct" ? "checked" : ""}> Pull request (review first)</label><label class="inl"><input type="radio" name="pmode" value="direct" ${s.mode === "direct" ? "checked" : ""}> Direct to ${esc(s.branch)}</label>
+    <label class="inl"><input type="checkbox" data-p="remember" ${s.remember ? "checked" : ""}> Remember on this device</label></fieldset>
+   <div class="row"><button class="pri" data-ptest>Test connection</button><button class="linkbtn" data-pforget>Forget token</button></div><p class="small" data-pmsg role="status"></p></section>
+  <section class="panel" aria-live="polite"><h3>Status</h3><div data-pstatus><p class="mut small">${Publisher.connected ? "Loading…" : "Connect GitHub to see pull requests and deploys."}</p></div></section>`;
+  const msg = el.querySelector("[data-pmsg]"), box = el.querySelector("[data-pstatus]");
+  const loadStatus = async () => {
+    if (!Publisher.connected) return;
+    try {
+      const st = await Publisher.status();
+      box.innerHTML = `${st.deploy ? `<p class="small">Latest deploy: <b class="st-${esc(st.deploy.state)}">${esc(st.deploy.state)}</b> · ${esc(st.deploy.sha)} · ${new Date(st.deploy.at).toLocaleString()} · <a href="${esc(st.deploy.url)}" target="_blank" rel="noopener">details</a></p>` : `<p class="small mut">No pipeline runs yet.</p>`}
+       ${st.pulls.length ? `<ul class="items">${st.pulls.map(p => `<li class="item"><span class="k st-${esc(p.check)}">${esc(p.check)}</span><span class="it"><b>${esc(p.title)}</b><small class="mut">#${p.number}</small></span><span class="row"><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Review</a>${p.check === "passed" ? `<button class="pri" data-merge="${p.number}">Merge and deploy</button>` : ""}</span></li>`).join("")}</ul>` : `<p class="small mut">No room pull requests waiting.</p>`}
+       <button data-prefresh>Refresh</button>`;
+    } catch (err) { box.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  };
+  el.addEventListener("change", e => {
+    if (e.target.dataset.p) Publisher.save({ [e.target.dataset.p]: e.target.type === "checkbox" ? e.target.checked : e.target.value.trim() });
+    if (e.target.name === "pmode") Publisher.save({ mode: e.target.value });
+  });
+  el.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if ("ptest" in b.dataset) { msg.textContent = "Checking…"; try { const r = await Publisher.check(); msg.innerHTML = `Connected to <b>${esc(r.repo)}</b> with write access${r.private ? " (private repo)" : ""}.`; loadStatus(); } catch (err) { msg.innerHTML = `<span class="err">${esc(err.message)}</span>`; } }
+    if ("pforget" in b.dataset) { Publisher.forget(); panePublish(el, ctx); }
+    if ("prefresh" in b.dataset) loadStatus();
+    if (b.dataset.merge) { b.disabled = true; b.textContent = "Merging…"; try { await Publisher.merge(+b.dataset.merge); b.textContent = "Merged: deploying"; setTimeout(loadStatus, 4000); } catch (err) { b.textContent = "Merge failed"; msg.innerHTML = `<span class="err">${esc(err.message)}</span>`; } }
+  });
+  loadStatus();
 }
