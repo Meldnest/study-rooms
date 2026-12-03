@@ -1,0 +1,12 @@
+{
+ "rooms": [
+  {
+   "id": "cka",
+   "path": "rooms/cka/",
+   "title": "CKA Study Room",
+   "subtitle": "LFS258 Kubernetes Fundamentals → Certified Kubernetes Administrator",
+   "exam": "CKA",
+   "color": "#326ce5"
+  }
+ ]
+}
