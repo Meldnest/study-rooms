@@ -1,0 +1,11 @@
+{
+  "name": "CKA Study Room",
+  "short_name": "CKA Room",
+  "description": "LFS258 → CKA study room with learning paths, audio, flashcards, quizzes and mock exams.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#326ce5",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

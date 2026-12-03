@@ -1,0 +1,23 @@
+{
+  "name": "study-rooms",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-room, invite-only study platform: learnwith paths, audio, flashcards, quizzes, practice papers, spaced review, and AI room generation with your own LLM.",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 .",
+    "test": "node --test tests/learnwith.test.js tests/merge.test.js tests/rooms.test.js",
+    "deploy:netlify": "npx --yes netlify-cli deploy --prod --dir=.",
+    "deploy:pages": "bash deploy.sh",
+    "test:rules": "npx --yes firebase-tools emulators:exec --only firestore --project demo-study-rooms \"node --test tests/rules.emulator.test.js\"",
+    "deploy:rules": "npx --yes firebase-tools deploy --only firestore:rules"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0"
+  }
+}

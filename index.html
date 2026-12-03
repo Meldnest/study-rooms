@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Rooms</title>
+<meta name="description" content="Study rooms for any exam: guided learning paths, audio, flashcards, quizzes, timed practice papers and spaced review. Invite-only, multi-user.">
+<meta name="theme-color" content="#326ce5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-mode="mixed">
+<a class="skip" href="#view">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#rooms" aria-label="All study rooms"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#fff"/><path d="M16 6v20M7.3 11l17.4 10M7.3 21l17.4-10" stroke="#326ce5" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="16" r="4" fill="#326ce5"/></svg><span>Study Rooms</span></a>
+  <a id="roomBtn" class="roombtn" href="#rooms" aria-label="Switch study room">Choose a room</a>
+  <fieldset id="modes" class="seg" aria-label="Study mode"><legend class="sr">Study mode</legend>
+    <label><input type="radio" name="mode" value="mixed" checked><span>Mixed</span></label>
+    <label><input type="radio" name="mode" value="focus"><span>Focus</span></label>
+    <label><input type="radio" name="mode" value="practice"><span>Practice</span></label>
+    <label><input type="radio" name="mode" value="review"><span>Review</span></label>
+  </fieldset>
+  <div class="hdr-right"><div id="hdrTimer" class="hdr-timer"></div><span id="streak" class="chip ghost" aria-live="polite"></span><button id="pathBtn" class="ghost-btn">My path</button><span id="who" class="who" hidden></span></div>
+</header>
+
+<div class="shell">
+  <nav class="side" aria-label="Study room sections">
+    <a class="roomnav" href="#today">Today</a><a class="roomnav" href="#learn">Learn</a><a class="roomnav" href="#listen">Listen</a><a class="roomnav" href="#cards">Flashcards</a><a class="roomnav" href="#quiz">Quiz</a>
+    <a class="roomnav" id="navMock" href="#mock">Practice papers</a><a class="roomnav" href="#review">Review <span id="dueBadge" class="badge" hidden></span></a><a class="roomnav" href="#resources">Resources</a><a class="roomnav" id="navCheats" href="#cheats">Cheat sheet</a><a class="roomnav" href="#profile">Profile</a>
+    <span class="navsep" role="separator"></span>
+    <a href="#rooms">All rooms</a><a id="navStudio" href="#studio">Room Studio</a><a id="navMembers" href="#members" hidden>Members</a>
+  </nav>
+  <main id="view" tabindex="-1">
+    <p class="empty">Loading your study rooms…</p>
+  </main>
+  <aside class="rail" aria-label="Progress, recommendations and timer">
+    <div id="railInfo"></div>
+    <div id="railTimer"></div>
+  </aside>
+</div>
+
+<div class="focusbar" aria-label="Focus mode">
+  <div><p class="eyebrow">Focus mode</p><p id="focusTask" class="lead"></p><button id="exitFocus">Exit focus</button></div>
+  <div id="focusTimer"></div>
+</div>
+
+<dialog id="onboard" aria-labelledby="obh"></dialog>
+<div id="live" class="sr" aria-live="polite"></div>
+<noscript><p class="empty">This study room needs JavaScript.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
