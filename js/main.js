@@ -199,7 +199,25 @@ async function boot() {
   });
   if (!Sync.configured) enter();
   // Offline: cache the app shell (and audio saved with "Save offline"). Skipped where blocked.
-  try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("./sw.js").catch(() => {}); } catch (e) {}
+  // Every deploy changes sw.js (the pipeline stamps the commit into it), so a new release is detected here.
+  try {
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("./sw.js").then(reg => {
+        const check = () => reg.update().catch(() => {});
+        setInterval(check, 30 * 60000); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController) showUpdate(); });
+    }
+  } catch (e) {}
+}
+function showUpdate() {
+  if ($("#updbar")) return;
+  const bar = document.createElement("div"); bar.id = "updbar"; bar.setAttribute("role", "status");
+  bar.innerHTML = `<span>Study Rooms was updated.</span><button class="pri" id="updgo">Reload</button><button id="updlater" aria-label="Dismiss">Later</button>`;
+  document.body.append(bar);
+  $("#updgo").addEventListener("click", () => { Store.save(true); location.reload(); });
+  $("#updlater").addEventListener("click", () => bar.remove());
 }
 boot();
 export { ctx };

@@ -1,8 +1,9 @@
 // RoomRegistry: every study room the signed-in user can open.
-//   built-in  – folders in the repo (rooms/index.json → rooms/<id>/room.json + audio), curated, versioned with Git
+//   built-in  – "site" rooms: folders in the repo (rooms/<id>/room.json + audio), published through the pipeline
 //   team      – created in Room Studio by admins, stored in Firestore (rooms/{id}); members see published ones
 //   device    – created or imported in this browser only (local mode, drafts, or no Firebase configured)
 import { Sync } from "./sync.js";
+import { Publisher } from "./publisher.js";
 
 const LOCAL_KEY = "sr3:rooms";
 let repo = [];
@@ -41,7 +42,7 @@ export const Rooms = {
     if (r?.source === "built-in") return (await fetch(r.path + "room.json")).json();
     return this.get(id);
   },
-  canEdit(id, role) { const s = this.sourceOf(id); return s === "device" || (s === "team" && role === "admin"); },
+  canEdit(id, role) { const s = this.sourceOf(id); return s === "device" || (s === "team" && role === "admin") || (s === "built-in" && role === "admin" && Publisher.connected); },
   saveDevice(pack) { const all = localAll(); all[pack.id] = pack; return localPut(all); },
   deleteDevice(id) { const all = localAll(); delete all[id]; localPut(all); },
 };
