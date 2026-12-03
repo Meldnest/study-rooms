@@ -26,6 +26,7 @@ Then turn on multi-user: [docs/MULTI-USER.md](docs/MULTI-USER.md).
 | [docs/AUTHORING.md](docs/AUTHORING.md) | Adding rooms: generate with your LLM, import JSON, or commit to the repo |
 | [docs/MULTI-USER.md](docs/MULTI-USER.md) | Firebase set-up, first admin, invites, roles, rules |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | GitHub Pages under an organisation, Netlify, local |
+| [docs/PUBLISHING.md](docs/PUBLISHING.md) | Device → Team → Site; publishing rooms from Room Studio; the pipeline; rollback |
 | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | For learners: rooms, onboarding, timer, modes, audio |
 | [docs/TESTING.md](docs/TESTING.md) | Acceptance criteria and checklist |
 | [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md) · [docs/ROADMAP.md](docs/ROADMAP.md) | What was built, in what order; what's next |
@@ -40,7 +41,7 @@ js/llm.js  generator.js  learnwith.js  mastery.js  review.js  util.js
 js/components/  onboarding  timer  audio-player  speech  resource-list
 js/views/       today learn listen cards quiz mock review resources cheats profile rooms studio members
 tests/  learnwith  merge  rooms  rules.emulator
-firestore.rules  firebase.json  .github/workflows/pages.yml  netlify.toml  deploy.sh
+firestore.rules  firebase.json  .github/workflows/pipeline.yml  scripts/build.mjs  netlify.toml  deploy.sh
 ```
 
 Notes: CKA audio is synthetic narration written for the room. Practice tasks are original, not exam questions. AI-generated rooms are marked until an admin reviews them.

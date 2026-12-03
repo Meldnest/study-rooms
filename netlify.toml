@@ -1,7 +1,7 @@
-# Netlify: static site, no build step.
+# Netlify alternative: same build as the GitHub pipeline (validates rooms, builds _site/).
 [build]
-  publish = "."
-  command = ""
+  publish = "_site"
+  command = "node scripts/build.mjs"
 
 [[headers]]
   for = "/sw.js"
