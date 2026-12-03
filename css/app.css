@@ -162,3 +162,5 @@ label.block{margin:10px 0}
 .msg.ok{background:var(--okbg)}.msg.bad{background:var(--badbg)}.msg.warn{background:light-dark(#fff6df,#2b2410)}
 .speak{margin:-4px 0 10px}
 @media(max-width:760px){body:not([data-room]) .shell,body[data-global="1"] .shell{grid-template-columns:minmax(0,1fr)}.roombtn{max-width:150px}.who{display:none}.navsep{display:none}}
+.st-passed{background:var(--okbg)!important;color:var(--ok)}.st-failed,.st-failure,.st-cancelled{background:var(--badbg)!important;color:var(--bad)}.st-running,.st-pending{background:light-dark(#fff3d6,#2b2410)!important}
+#updbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px -10px #0008}#updbar button{min-height:36px}
