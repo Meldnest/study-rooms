@@ -1,0 +1,132 @@
+{
+ "version": 2,
+ "profile": {
+  "level": "experienced",
+  "objectives": [
+   "pass",
+   "labs"
+  ],
+  "sessionMin": 45,
+  "mode": "mixed",
+  "createdAt": 1796287101016,
+  "updatedAt": 1796287101016
+ },
+ "cards": {
+  "c12": {
+   "box": 1,
+   "due": 1796373501016,
+   "at": 1796287101016
+  },
+  "c40": {
+   "box": 0,
+   "due": 1796287101016,
+   "at": 1796287101016
+  }
+ },
+ "quiz": {
+  "q3": 1,
+  "q4": 0
+ },
+ "chapters": {
+  "3": {
+   "done": true,
+   "doneAt": 1796287151016,
+   "lab": true,
+   "labAt": 1796287152016
+  }
+ },
+ "audio": {
+  "a01": {
+   "pos": 60.5,
+   "listened": 151.2,
+   "done": true,
+   "doneAt": 1796287131016,
+   "at": 1796287131016
+  }
+ },
+ "resources": {
+  "r-muschko": {
+   "openedAt": 1796287161016
+  }
+ },
+ "custom": [
+  {
+   "id": "u-1796287171016",
+   "title": "LFS258 Lab 7 PDF",
+   "url": "https://trainingportal.linuxfoundation.org/",
+   "type": "pdf",
+   "provider": "Added by you",
+   "domains": [
+    "WS"
+   ],
+   "free": true,
+   "level": "all"
+  }
+ ],
+ "reviews": {
+  "audio:a01": {
+   "label": "Listen again: Architecture",
+   "stage": 0,
+   "doneAt": 1796287131016,
+   "due": 1796373531016
+  },
+  "ch:3": {
+   "label": "Ch 3 Installation and Configuration",
+   "stage": 0,
+   "doneAt": 1796287151016,
+   "due": 1796373551016
+  }
+ },
+ "mocks": [
+  {
+   "paper": "A",
+   "score": 71,
+   "at": 1796287201016,
+   "byDomain": {
+    "CA": 0.76,
+    "WS": 1,
+    "SN": 0.5,
+    "ST": 1,
+    "TS": 0.6
+   },
+   "minutes": 104
+  }
+ ],
+ "mock": null,
+ "diag": {
+  "score": 14,
+  "of": 20,
+  "at": 1796287111016
+ },
+ "timer": {
+  "mode": "pomodoro",
+  "minutes": 45,
+  "phase": "focus",
+  "cycle": 2,
+  "running": false,
+  "remaining": 1500,
+  "total": 1500,
+  "sessions": 1
+ },
+ "offline": {
+  "a01": true
+ },
+ "updatedAt": 1796287201016,
+ "quizAt": {
+  "q3": 1796287105016,
+  "q4": 1796287106016
+ },
+ "timeDev": {
+  "dk3f9a1b2": {
+   "2026-12-03": 1830
+  },
+  "d7xq0lm4c": {
+   "2026-12-03": 900
+  }
+ },
+ "days": {
+  "2026-12-02": 1,
+  "2026-12-03": 1
+ },
+ "cheatsSeen": null
+}
