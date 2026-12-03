@@ -1,0 +1,3511 @@
+{
+ "spec": "studyroom/1",
+ "id": "cka",
+ "title": "CKA Study Room",
+ "subtitle": "LFS258 Kubernetes Fundamentals \u2192 Certified Kubernetes Administrator",
+ "description": "Every chapter of LFS258 mapped to the five CKA exam domains, with audio lessons, flashcards, quizzes and two timed hands-on mock papers.",
+ "language": "en",
+ "source": {
+  "type": "repo",
+  "reviewed": true,
+  "updated": "2026-12-03"
+ },
+ "theme": {
+  "color": "#326ce5"
+ },
+ "exam": {
+  "name": "Certified Kubernetes Administrator (CKA)",
+  "shortName": "CKA",
+  "provider": "Linux Foundation / CNCF",
+  "format": "Performance-based: 15\u201320 hands-on tasks in a live terminal",
+  "durationMin": 120,
+  "passPct": 66,
+  "url": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+  "notes": "One free retake and two killer.sh sessions. kubernetes.io/docs is open during the exam. Kubernetes version reported as v1.35 in late 2026; confirm on the exam page."
+ },
+ "course": {
+  "name": "Kubernetes Fundamentals (LFS258)",
+  "url": "https://trainingportal.linuxfoundation.org/learn/course/kubernetes-fundamentals-lfs258"
+ },
+ "labels": {
+  "lab": "LFS258 lab exercises",
+  "examples": "Commands to practise",
+  "cheats": "kubectl and admin commands to have in your fingers",
+  "cheatsIntro": "Speed matters more than recall: generate YAML with imperative commands, then edit.",
+  "papers": "Mock exam",
+  "papersIntro": "Do each task in your lab cluster, note what you typed, reveal the model solution and grade yourself honestly.",
+  "hot": "post-2025 hot topics",
+  "hotTag": "post-2025 topic",
+  "cheatsShort": "the kubectl cheat sheet"
+ },
+ "domains": [
+  {
+   "id": "CA",
+   "name": "Cluster Architecture, Installation & Configuration",
+   "weight": 25,
+   "competencies": [
+    "Manage role-based access control (RBAC)",
+    "Prepare infrastructure for installing a cluster",
+    "Create and manage clusters with kubeadm",
+    "Manage the cluster lifecycle (upgrades, etcd backup/restore)",
+    "Implement and configure a highly available control plane",
+    "Use Helm and Kustomize to install cluster components",
+    "Understand extension interfaces (CNI, CSI, CRI)",
+    "Understand CRDs, install and configure operators"
+   ]
+  },
+  {
+   "id": "WS",
+   "name": "Workloads & Scheduling",
+   "weight": 15,
+   "competencies": [
+    "Deployments, rolling updates and rollbacks",
+    "Use ConfigMaps and Secrets to configure apps",
+    "Configure workload autoscaling",
+    "Primitives for robust, self-healing deployments",
+    "Pod admission and scheduling (limits, node affinity, etc.)"
+   ]
+  },
+  {
+   "id": "SN",
+   "name": "Services & Networking",
+   "weight": 20,
+   "competencies": [
+    "Connectivity between Pods",
+    "Define and enforce Network Policies",
+    "ClusterIP, NodePort, LoadBalancer Services and endpoints",
+    "Gateway API for ingress traffic",
+    "Ingress controllers and Ingress resources",
+    "CoreDNS"
+   ]
+  },
+  {
+   "id": "ST",
+   "name": "Storage",
+   "weight": 10,
+   "competencies": [
+    "Storage classes and dynamic provisioning",
+    "Volume types, access modes and reclaim policies",
+    "Persistent Volumes and Persistent Volume Claims"
+   ]
+  },
+  {
+   "id": "TS",
+   "name": "Troubleshooting",
+   "weight": 30,
+   "competencies": [
+    "Troubleshoot clusters and nodes",
+    "Troubleshoot cluster components",
+    "Monitor cluster and application resource usage",
+    "Manage and evaluate container output streams",
+    "Troubleshoot services and networking"
+   ]
+  }
+ ],
+ "chapters": [
+  {
+   "n": 1,
+   "title": "Course Introduction",
+   "domains": [],
+   "summary": "Lab setup and how the course maps to the CKA. Build two Ubuntu VMs (control plane + worker, 2 vCPU / 8 GB each) and keep them for every lab.",
+   "points": [
+    "The labs are the exam: do every one by typing, not pasting.",
+    "Use `kubectl` with `-o yaml --dry-run=client` to generate manifests fast.",
+    "Set up `alias k=kubectl` and bash completion on day one (the exam terminal already has `k`)."
+   ],
+   "examples": [
+    "source <(kubectl completion bash)\nalias k=kubectl\ncomplete -o default -F __start_kubectl k",
+    "export do='--dry-run=client -o yaml'"
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Basics of Kubernetes",
+   "domains": [
+    "CA"
+   ],
+   "summary": "Kubernetes is a declarative orchestrator descended from Google's Borg and governed by the CNCF. You describe desired state; controllers keep reconciling actual state toward it.",
+   "points": [
+    "Control plane: kube-apiserver, etcd, kube-scheduler, kube-controller-manager (and cloud-controller-manager).",
+    "Worker nodes: kubelet, kube-proxy, a container runtime (containerd / CRI-O).",
+    "The Pod is the smallest deployable unit: one or more containers sharing an IP and volumes.",
+    "Labels + selectors are how controllers and Services find Pods.",
+    "Everything goes through the API server; only the API server talks to etcd."
+   ],
+   "examples": [
+    "kubectl get nodes -o wide",
+    "kubectl get pods -A",
+    "kubectl explain pod.spec.containers"
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Installation and Configuration",
+   "domains": [
+    "CA"
+   ],
+   "summary": "Building clusters with kubeadm: prerequisites, init, CNI, join, upgrades and etcd backup/restore. This is core to the 25% domain.",
+   "points": [
+    "Prereqs: swap off, containerd with `SystemdCgroup = true`, `net.ipv4.ip_forward=1`, br_netfilter loaded, kubeadm/kubelet/kubectl from pkgs.k8s.io (one repo per minor version).",
+    "`kubeadm init --pod-network-cidr=...` then install a CNI (Calico, Cilium); nodes stay NotReady until a CNI is up.",
+    "Workers join with the command from `kubeadm token create --print-join-command`.",
+    "Upgrade order: control plane first (kubeadm \u2192 `upgrade plan` \u2192 `upgrade apply` \u2192 drain \u2192 kubelet/kubectl \u2192 restart \u2192 uncordon), then each worker (`kubeadm upgrade node`).",
+    "You can only upgrade one minor version at a time.",
+    "etcd backup uses `etcdctl snapshot save` with the CA, cert and key from /etc/kubernetes/pki/etcd."
+   ],
+   "examples": [
+    "sudo kubeadm init --pod-network-cidr=192.168.0.0/16 --kubernetes-version=1.35.0",
+    "mkdir -p $HOME/.kube && sudo cp /etc/kubernetes/admin.conf $HOME/.kube/config && sudo chown $(id -u):$(id -g) $HOME/.kube/config",
+    "kubeadm token create --print-join-command",
+    "sudo kubeadm upgrade plan && sudo kubeadm upgrade apply v1.35.1",
+    "ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \\\n  --cacert=/etc/kubernetes/pki/etcd/ca.crt \\\n  --cert=/etc/kubernetes/pki/etcd/server.crt \\\n  --key=/etc/kubernetes/pki/etcd/server.key \\\n  snapshot save /opt/etcd-backup.db"
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Kubernetes Architecture",
+   "domains": [
+    "CA",
+    "TS"
+   ],
+   "summary": "How the components cooperate, where they run, and how Pod networking works. Knowing this is what makes troubleshooting fast.",
+   "points": [
+    "On kubeadm clusters the control plane runs as static Pods defined in `/etc/kubernetes/manifests`; the kubelet watches that folder (staticPodPath).",
+    "kubelet is a systemd service, not a Pod: `systemctl status kubelet`, `journalctl -u kubelet`.",
+    "kube-proxy programs iptables / IPVS / nftables rules for Services.",
+    "Every Pod gets its own IP; all Pods can reach all Pods without NAT (the CNI's job).",
+    "The pause container holds the Pod's network namespace.",
+    "Init containers run to completion before app containers; native sidecars are init containers with `restartPolicy: Always`.",
+    "Extension interfaces: CRI (runtime), CNI (network), CSI (storage)."
+   ],
+   "examples": [
+    "ls /etc/kubernetes/manifests",
+    "sudo crictl ps -a",
+    "sudo journalctl -u kubelet -f",
+    "kubectl -n kube-system get pods -o wide"
+   ]
+  },
+  {
+   "n": 5,
+   "title": "APIs and Access",
+   "domains": [
+    "CA"
+   ],
+   "summary": "The API is RESTful and versioned by group. kubectl is just an authenticated HTTP client configured by kubeconfig.",
+   "points": [
+    "Core group objects use `apiVersion: v1`; others use `group/version` (apps/v1, batch/v1, networking.k8s.io/v1).",
+    "kubeconfig holds clusters, users and contexts; the exam makes you switch context for every task.",
+    "`kubectl auth can-i` checks permissions, including `--as` to impersonate.",
+    "`kubectl proxy` exposes the API on localhost without handling certs yourself.",
+    "Namespaces scope names; some objects (nodes, PVs, ClusterRoles, StorageClasses) are cluster-scoped."
+   ],
+   "examples": [
+    "kubectl config get-contexts\nkubectl config use-context k8s-c2",
+    "kubectl api-resources --namespaced=false",
+    "kubectl auth can-i create deployments -n dev --as=system:serviceaccount:dev:bot",
+    "kubectl get --raw /api/v1/namespaces | head",
+    "kubectl -v=8 get pods"
+   ]
+  },
+  {
+   "n": 6,
+   "title": "API Objects",
+   "domains": [
+    "WS",
+    "CA"
+   ],
+   "summary": "The workload controllers and supporting objects beyond Deployments.",
+   "points": [
+    "DaemonSet: one Pod per (matching) node, e.g. log agents, CNI.",
+    "StatefulSet: stable names (web-0, web-1), ordered rollout, per-Pod PVCs via volumeClaimTemplates, needs a headless Service.",
+    "Job runs to completion (`completions`, `parallelism`, `backoffLimit`); CronJob creates Jobs on a schedule.",
+    "HorizontalPodAutoscaler scales replicas on metrics; needs metrics-server and CPU requests.",
+    "PodDisruptionBudget limits voluntary evictions during drains."
+   ],
+   "examples": [
+    "kubectl create job pi --image=perl -- perl -Mbignum=bpi -wle 'print bpi(200)'",
+    "kubectl create cronjob tick --image=busybox --schedule='*/5 * * * *' -- date",
+    "kubectl autoscale deployment web --cpu-percent=70 --min=2 --max=6",
+    "kubectl create pdb web-pdb --selector=app=web --min-available=1"
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Managing State with Deployments",
+   "domains": [
+    "WS"
+   ],
+   "summary": "Deployments manage ReplicaSets, which manage Pods. Rolling updates swap ReplicaSets; rollback returns to an earlier one.",
+   "points": [
+    "Default strategy RollingUpdate with maxSurge 25% and maxUnavailable 25%; Recreate kills all old Pods first.",
+    "Changing the Pod template creates a new ReplicaSet (a new revision); scaling does not.",
+    "`revisionHistoryLimit` (default 10) controls how many old ReplicaSets are kept.",
+    "Annotate `kubernetes.io/change-cause` to label revisions (`--record` is deprecated).",
+    "If you delete a ReplicaSet with `--cascade=orphan` its Pods survive; a new RS with a matching selector adopts them."
+   ],
+   "examples": [
+    "kubectl create deploy web --image=nginx:1.27 --replicas=3",
+    "kubectl set image deploy/web nginx=nginx:1.28",
+    "kubectl rollout status deploy/web\nkubectl rollout history deploy/web",
+    "kubectl rollout undo deploy/web --to-revision=1",
+    "kubectl annotate deploy/web kubernetes.io/change-cause='bump to 1.28'"
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Helm and Kustomize",
+   "domains": [
+    "CA"
+   ],
+   "summary": "Two ways to package and customise manifests. The 2025 curriculum explicitly tests installing cluster components with them.",
+   "points": [
+    "A Helm chart: Chart.yaml, values.yaml, templates/. A release is an installed chart instance.",
+    "Override values with `-f my.yaml` or `--set key=val`; `helm template` renders without installing.",
+    "`helm upgrade --install` is idempotent; `helm rollback` returns to a revision.",
+    "Kustomize: `kustomization.yaml` lists resources and transforms (namePrefix, namespace, labels, images, patches).",
+    "Base + overlays pattern; `kubectl apply -k dir/` builds and applies, `kubectl kustomize dir/` just prints."
+   ],
+   "examples": [
+    "helm repo add bitnami https://charts.bitnami.com/bitnami && helm repo update",
+    "helm search repo nginx",
+    "helm install web bitnami/nginx -n web --create-namespace --set replicaCount=2",
+    "helm list -A\nhelm get values web -n web\nhelm rollback web 1 -n web",
+    "kubectl kustomize overlays/prod\nkubectl apply -k overlays/prod"
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Volumes and Data",
+   "domains": [
+    "ST",
+    "WS"
+   ],
+   "summary": "Ephemeral and persistent storage, plus ConfigMaps and Secrets as data sources.",
+   "points": [
+    "emptyDir lives as long as the Pod; hostPath mounts a node directory.",
+    "PV = cluster-scoped storage; PVC = namespaced request. They bind on size, access mode and storageClassName.",
+    "Access modes: RWO, ROX, RWX, RWOP (ReadWriteOncePod).",
+    "Reclaim policy: Retain keeps data after PVC deletion; Delete removes the backing volume (Recycle is deprecated).",
+    "StorageClass enables dynamic provisioning; `volumeBindingMode: WaitForFirstConsumer` delays binding until a Pod is scheduled; `allowVolumeExpansion` permits growing PVCs.",
+    "ConfigMaps/Secrets can be consumed as env vars or mounted files; Secrets are only base64-encoded unless encryption at rest is configured."
+   ],
+   "examples": [
+    "kubectl create configmap app-cfg --from-literal=MODE=prod --from-file=app.conf",
+    "kubectl create secret generic db --from-literal=password=s3cret",
+    "kubectl get pv,pvc -A",
+    "kubectl get sc\nkubectl patch sc fast -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}'"
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Services",
+   "domains": [
+    "SN"
+   ],
+   "summary": "A Service gives a stable virtual IP and DNS name to a changing set of Pods chosen by a label selector.",
+   "points": [
+    "ClusterIP (default, internal), NodePort (30000\u201332767 on every node), LoadBalancer (cloud LB), ExternalName (CNAME).",
+    "Headless Service (`clusterIP: None`) returns Pod IPs from DNS; used by StatefulSets.",
+    "`port` = Service port, `targetPort` = container port, `nodePort` = node port.",
+    "Endpoints/EndpointSlices list the ready Pod IPs; empty endpoints usually means a selector or readiness problem.",
+    "DNS: `svc.namespace.svc.cluster.local`; Pods: `10-0-0-5.ns.pod.cluster.local`. CoreDNS runs in kube-system."
+   ],
+   "examples": [
+    "kubectl expose deploy web --port=80 --target-port=8080 --type=NodePort",
+    "kubectl get endpointslices -l kubernetes.io/service-name=web",
+    "kubectl run t --rm -it --image=busybox:1.36 -- nslookup web.default.svc.cluster.local",
+    "kubectl -n kube-system get cm coredns -o yaml"
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Advanced Traffic Management",
+   "domains": [
+    "SN"
+   ],
+   "summary": "Layer-7 routing into the cluster with Ingress and its successor, Gateway API, plus service-mesh concepts.",
+   "points": [
+    "An Ingress does nothing without an Ingress controller (e.g. ingress-nginx); pick it with `ingressClassName`.",
+    "pathType: Prefix, Exact or ImplementationSpecific. TLS uses a `kubernetes.io/tls` Secret.",
+    "Gateway API roles: GatewayClass (infra provider) \u2192 Gateway (cluster operator, listeners) \u2192 HTTPRoute (app team, rules and backendRefs).",
+    "HTTPRoute attaches to a Gateway through `parentRefs`; supports header matches, weights (canary) and filters.",
+    "Service meshes (Linkerd, Istio) add mTLS, retries and traffic split via sidecars or ambient proxies."
+   ],
+   "examples": [
+    "kubectl create ingress web --class=nginx --rule='shop.example.com/*=web:80'",
+    "kubectl get gatewayclass,gateway,httproute -A",
+    "kubectl describe ingress web"
+   ]
+  },
+  {
+   "n": 12,
+   "title": "Scheduling",
+   "domains": [
+    "WS"
+   ],
+   "summary": "How the scheduler filters and scores nodes, and every lever you have to steer Pods.",
+   "points": [
+    "`nodeName` bypasses the scheduler; `nodeSelector` matches node labels exactly.",
+    "Node affinity: `requiredDuringSchedulingIgnoredDuringExecution` (hard) vs `preferred...` (soft, weighted).",
+    "Pod affinity/anti-affinity uses `topologyKey` (e.g. kubernetes.io/hostname) to co-locate or spread.",
+    "Taints repel (NoSchedule, PreferNoSchedule, NoExecute evicts running Pods); tolerations allow.",
+    "Requests drive scheduling; limits are enforced at runtime (CPU throttled, memory OOMKilled).",
+    "LimitRange sets per-container defaults/min/max; ResourceQuota caps namespace totals.",
+    "Pods stuck Pending: read Events in `kubectl describe pod`."
+   ],
+   "examples": [
+    "kubectl label node worker1 disk=ssd",
+    "kubectl taint node worker1 dedicated=gpu:NoSchedule\nkubectl taint node worker1 dedicated=gpu:NoSchedule-",
+    "kubectl cordon worker1\nkubectl drain worker1 --ignore-daemonsets --delete-emptydir-data\nkubectl uncordon worker1",
+    "kubectl create quota team-q --hard=pods=10,requests.cpu=4 -n team"
+   ]
+  },
+  {
+   "n": 13,
+   "title": "Logging and Troubleshooting",
+   "domains": [
+    "TS"
+   ],
+   "summary": "The biggest exam domain (30%). Work top-down: object status \u2192 events \u2192 logs \u2192 node \u2192 component.",
+   "points": [
+    "`kubectl describe` and `kubectl get events --sort-by=.lastTimestamp` first.",
+    "`kubectl logs pod -c container --previous` shows the crashed instance.",
+    "CrashLoopBackOff = app exits; ImagePullBackOff = bad image/registry auth; Pending = scheduling (resources, taints, PVC).",
+    "Node NotReady: check kubelet (`systemctl status kubelet`, `journalctl -u kubelet`), runtime (`crictl`), CNI, certificates, disk.",
+    "Broken control plane: inspect `/etc/kubernetes/manifests/*.yaml`; use `crictl ps -a` and `crictl logs` because kubectl may be down.",
+    "`kubectl top` needs metrics-server; `kubectl debug` adds an ephemeral container or a node debug Pod."
+   ],
+   "examples": [
+    "kubectl get events -A --sort-by=.lastTimestamp | tail",
+    "kubectl logs deploy/web -c app --previous --tail=50",
+    "kubectl top pod -A --sort-by=cpu\nkubectl top node",
+    "sudo crictl ps -a | grep apiserver\nsudo crictl logs <container-id>",
+    "kubectl debug -it pod/web --image=busybox:1.36 --target=app\nkubectl debug node/worker1 -it --image=ubuntu"
+   ]
+  },
+  {
+   "n": 14,
+   "title": "Custom Resource Definitions",
+   "domains": [
+    "CA"
+   ],
+   "summary": "Extending the API with your own kinds, and operators that act on them.",
+   "points": [
+    "A CRD defines group, versions (with OpenAPI schema), scope (Namespaced/Cluster) and names (plural, singular, kind, shortNames).",
+    "CRD name must be `<plural>.<group>`.",
+    "A CRD only stores data; an operator = CRD + custom controller that reconciles it.",
+    "Operators are usually installed with Helm or a manifest bundle (e.g. cert-manager, Prometheus Operator).",
+    "API aggregation is the alternative for a fully custom API server."
+   ],
+   "examples": [
+    "kubectl get crd\nkubectl explain certificates.spec --api-version=cert-manager.io/v1",
+    "kubectl get <plural> -A",
+    "kubectl api-resources --api-group=cert-manager.io"
+   ]
+  },
+  {
+   "n": 15,
+   "title": "Security",
+   "domains": [
+    "CA",
+    "SN"
+   ],
+   "summary": "Every request is authenticated, authorised, then passes admission control. RBAC and NetworkPolicy are heavily examined.",
+   "points": [
+    "AuthN: X.509 client certs, ServiceAccount tokens, OIDC. AuthZ modes on kubeadm: Node,RBAC.",
+    "Role/RoleBinding are namespaced; ClusterRole/ClusterRoleBinding are cluster-wide. A RoleBinding can reference a ClusterRole to reuse it in one namespace.",
+    "Admission controllers mutate then validate; Pod Security Admission enforces privileged / baseline / restricted via namespace labels.",
+    "securityContext: runAsNonRoot, runAsUser, allowPrivilegeEscalation:false, capabilities drop, readOnlyRootFilesystem.",
+    "NetworkPolicy is additive allow-lists; once a Pod is selected by any policy, unmatched traffic in that direction is denied. Needs a CNI that enforces it (Calico, Cilium).",
+    "New users: create a CSR object, `kubectl certificate approve`, extract the cert into kubeconfig."
+   ],
+   "examples": [
+    "kubectl create role pod-reader --verb=get,list,watch --resource=pods -n dev",
+    "kubectl create rolebinding rb --role=pod-reader --serviceaccount=dev:bot -n dev",
+    "kubectl create clusterrolebinding ops --clusterrole=view --user=jane",
+    "kubectl label ns apps pod-security.kubernetes.io/enforce=restricted",
+    "kubectl certificate approve jane-csr"
+   ]
+  },
+  {
+   "n": 16,
+   "title": "High Availability",
+   "domains": [
+    "CA"
+   ],
+   "summary": "Multiple control plane nodes behind a load balancer, with etcd quorum keeping state consistent.",
+   "points": [
+    "Stacked etcd (etcd on each control plane node) vs external etcd cluster.",
+    "etcd needs a majority: 3 members tolerate 1 failure, 5 tolerate 2. Use odd numbers.",
+    "Init with `--control-plane-endpoint=LB:6443 --upload-certs`; join more masters with `--control-plane --certificate-key`.",
+    "Workers and kubelets talk to the load-balanced endpoint, not a single API server.",
+    "Restore etcd with `etcdctl snapshot restore --data-dir` and point the etcd static Pod at the new dir."
+   ],
+   "examples": [
+    "sudo kubeadm init --control-plane-endpoint=k8s-lb:6443 --upload-certs",
+    "sudo kubeadm join k8s-lb:6443 --token ... --discovery-token-ca-cert-hash sha256:... --control-plane --certificate-key ...",
+    "ETCDCTL_API=3 etcdctl member list -w table (plus the cert flags)",
+    "etcdutl snapshot restore /opt/etcd-backup.db --data-dir=/var/lib/etcd-restore"
+   ]
+  },
+  {
+   "n": 17,
+   "title": "Exam Domain Review",
+   "domains": [
+    "CA",
+    "WS",
+    "SN",
+    "ST",
+    "TS"
+   ],
+   "summary": "How to sit the exam: environment, time management and the habits that earn partial credit.",
+   "points": [
+    "Each task names a context: run the given `kubectl config use-context` first, every time.",
+    "Some tasks need `ssh` to a node; use `sudo -i` there and `exit` back afterwards.",
+    "Skip a task you can't start within ~3 minutes; flag it and return. High-weight partial credit beats a perfect low-weight task.",
+    "Bookmark-free: practise finding YAML in kubernetes.io/docs quickly (search box works).",
+    "Verify every answer: `get`, `describe`, test with a temporary busybox Pod."
+   ],
+   "examples": [
+    "kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- http://web",
+    "kubectl get all -n <ns>",
+    "kubectl explain deployment.spec.strategy --recursive"
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "id": "c0",
+   "chapter": 2,
+   "front": "What does the control plane consist of?",
+   "back": "kube-apiserver, etcd, kube-scheduler, kube-controller-manager (plus cloud-controller-manager in clouds)."
+  },
+  {
+   "id": "c1",
+   "chapter": 2,
+   "front": "Which component is the only one that talks to etcd?",
+   "back": "The kube-apiserver."
+  },
+  {
+   "id": "c2",
+   "chapter": 2,
+   "front": "What is a Pod?",
+   "back": "The smallest deployable unit: one or more containers sharing a network namespace (one IP) and volumes."
+  },
+  {
+   "id": "c3",
+   "chapter": 2,
+   "front": "What is the reconcile (control) loop?",
+   "back": "A controller watches desired state in the API and acts to make actual state match it, repeatedly."
+  },
+  {
+   "id": "c4",
+   "chapter": 2,
+   "front": "How do Services and ReplicaSets find their Pods?",
+   "back": "Label selectors matching Pod labels."
+  },
+  {
+   "id": "c5",
+   "chapter": 3,
+   "front": "Three node prerequisites before kubeadm init?",
+   "back": "Swap off, a CRI runtime (containerd) running with the systemd cgroup driver, and IP forwarding/br_netfilter enabled."
+  },
+  {
+   "id": "c6",
+   "chapter": 3,
+   "front": "Why are new nodes NotReady after kubeadm init?",
+   "back": "No CNI plugin is installed yet."
+  },
+  {
+   "id": "c7",
+   "chapter": 3,
+   "front": "Command to print a fresh worker join command?",
+   "back": "`kubeadm token create --print-join-command`"
+  },
+  {
+   "id": "c8",
+   "chapter": 3,
+   "front": "Control plane upgrade order?",
+   "back": "Upgrade kubeadm \u2192 `kubeadm upgrade plan` \u2192 `kubeadm upgrade apply vX` \u2192 drain \u2192 upgrade kubelet+kubectl \u2192 daemon-reload, restart kubelet \u2192 uncordon."
+  },
+  {
+   "id": "c9",
+   "chapter": 3,
+   "front": "How do you upgrade a worker's config with kubeadm?",
+   "back": "`kubeadm upgrade node` (then kubelet/kubectl packages, restart kubelet)."
+  },
+  {
+   "id": "c10",
+   "chapter": 3,
+   "front": "Can you skip minor versions when upgrading?",
+   "back": "No. One minor version at a time (1.34 \u2192 1.35 \u2192 1.36)."
+  },
+  {
+   "id": "c11",
+   "chapter": 3,
+   "front": "Where are the etcd certs on a kubeadm cluster?",
+   "back": "/etc/kubernetes/pki/etcd/ (ca.crt, server.crt, server.key)."
+  },
+  {
+   "id": "c12",
+   "chapter": 3,
+   "front": "etcd snapshot save: which 4 flags besides the path?",
+   "back": "--endpoints, --cacert, --cert, --key."
+  },
+  {
+   "id": "c13",
+   "chapter": 3,
+   "front": "Where is the admin kubeconfig after kubeadm init?",
+   "back": "/etc/kubernetes/admin.conf"
+  },
+  {
+   "id": "c14",
+   "chapter": 3,
+   "front": "Why might apt not offer the next Kubernetes version?",
+   "back": "pkgs.k8s.io has one repo per minor version; edit the repo line to the new minor first."
+  },
+  {
+   "id": "c15",
+   "chapter": 4,
+   "front": "Where are static Pod manifests on kubeadm clusters?",
+   "back": "/etc/kubernetes/manifests (the kubelet's staticPodPath)."
+  },
+  {
+   "id": "c16",
+   "chapter": 4,
+   "front": "How do you restart a static Pod like kube-apiserver?",
+   "back": "Edit or move its manifest in /etc/kubernetes/manifests; the kubelet recreates it."
+  },
+  {
+   "id": "c17",
+   "chapter": 4,
+   "front": "Is the kubelet a Pod?",
+   "back": "No. It is a systemd service on every node."
+  },
+  {
+   "id": "c18",
+   "chapter": 4,
+   "front": "What does kube-proxy do?",
+   "back": "Programs iptables/IPVS/nftables rules so Service virtual IPs reach backend Pods."
+  },
+  {
+   "id": "c19",
+   "chapter": 4,
+   "front": "What is the pause container for?",
+   "back": "It holds the Pod's network namespace so app containers can restart without losing the IP."
+  },
+  {
+   "id": "c20",
+   "chapter": 4,
+   "front": "Native sidecar container?",
+   "back": "An init container with `restartPolicy: Always`: starts before app containers and keeps running."
+  },
+  {
+   "id": "c21",
+   "chapter": 4,
+   "front": "CRI, CNI, CSI?",
+   "back": "Container Runtime, Container Network and Container Storage Interfaces: the plug-in points for runtime, network and storage."
+  },
+  {
+   "id": "c22",
+   "chapter": 4,
+   "front": "Tool to inspect containers when kubectl is down?",
+   "back": "`crictl` (ps -a, logs, inspect) on the node."
+  },
+  {
+   "id": "c23",
+   "chapter": 5,
+   "front": "apiVersion for Deployments, Jobs, NetworkPolicies?",
+   "back": "apps/v1, batch/v1, networking.k8s.io/v1."
+  },
+  {
+   "id": "c24",
+   "chapter": 5,
+   "front": "Three parts of a kubeconfig?",
+   "back": "clusters, users, contexts (plus current-context)."
+  },
+  {
+   "id": "c25",
+   "chapter": 5,
+   "front": "Check whether a ServiceAccount can delete pods?",
+   "back": "`kubectl auth can-i delete pods -n ns --as=system:serviceaccount:ns:sa`"
+  },
+  {
+   "id": "c26",
+   "chapter": 5,
+   "front": "List cluster-scoped resource types?",
+   "back": "`kubectl api-resources --namespaced=false`"
+  },
+  {
+   "id": "c27",
+   "chapter": 5,
+   "front": "See the HTTP calls kubectl makes?",
+   "back": "Increase verbosity: `kubectl -v=8 get pods`."
+  },
+  {
+   "id": "c28",
+   "chapter": 5,
+   "front": "Name 4 cluster-scoped objects.",
+   "back": "Node, PersistentVolume, StorageClass, ClusterRole (also Namespace, CRD, ClusterRoleBinding)."
+  },
+  {
+   "id": "c29",
+   "chapter": 6,
+   "front": "DaemonSet use case?",
+   "back": "Run one Pod on every (or selected) node: log shippers, monitoring agents, CNI."
+  },
+  {
+   "id": "c30",
+   "chapter": 6,
+   "front": "Three things a StatefulSet guarantees?",
+   "back": "Stable Pod names/ordinals, stable per-Pod storage (volumeClaimTemplates), ordered deploy and scale."
+  },
+  {
+   "id": "c31",
+   "chapter": 6,
+   "front": "What does a StatefulSet require for network identity?",
+   "back": "A headless Service named in `serviceName`."
+  },
+  {
+   "id": "c32",
+   "chapter": 6,
+   "front": "Job fields that control retries and parallelism?",
+   "back": "`backoffLimit`, `completions`, `parallelism` (and activeDeadlineSeconds)."
+  },
+  {
+   "id": "c33",
+   "chapter": 6,
+   "front": "HPA prerequisites?",
+   "back": "metrics-server running and CPU (or memory) requests set on the containers."
+  },
+  {
+   "id": "c34",
+   "chapter": 6,
+   "front": "PodDisruptionBudget?",
+   "back": "Limits how many Pods of an app can be voluntarily evicted at once (minAvailable / maxUnavailable)."
+  },
+  {
+   "id": "c35",
+   "chapter": 7,
+   "front": "Deployment \u2192 ? \u2192 Pods",
+   "back": "Deployment manages ReplicaSets, which manage Pods."
+  },
+  {
+   "id": "c36",
+   "chapter": 7,
+   "front": "Default rolling update settings?",
+   "back": "maxSurge 25%, maxUnavailable 25%."
+  },
+  {
+   "id": "c37",
+   "chapter": 7,
+   "front": "Recreate strategy?",
+   "back": "Terminates all old Pods before creating new ones (downtime)."
+  },
+  {
+   "id": "c38",
+   "chapter": 7,
+   "front": "Does `kubectl scale` create a new revision?",
+   "back": "No. Only changes to the Pod template do."
+  },
+  {
+   "id": "c39",
+   "chapter": 7,
+   "front": "Roll back to revision 2?",
+   "back": "`kubectl rollout undo deploy/web --to-revision=2`"
+  },
+  {
+   "id": "c40",
+   "chapter": 7,
+   "front": "Default revisionHistoryLimit?",
+   "back": "10"
+  },
+  {
+   "id": "c41",
+   "chapter": 7,
+   "front": "Pause a rollout to batch several changes?",
+   "back": "`kubectl rollout pause deploy/web` \u2026 then `rollout resume`."
+  },
+  {
+   "id": "c42",
+   "chapter": 7,
+   "front": "Replacement for the deprecated --record flag?",
+   "back": "Annotate `kubernetes.io/change-cause`."
+  },
+  {
+   "id": "c43",
+   "chapter": 8,
+   "front": "Three core files/dirs of a Helm chart?",
+   "back": "Chart.yaml, values.yaml, templates/."
+  },
+  {
+   "id": "c44",
+   "chapter": 8,
+   "front": "Render a chart without installing?",
+   "back": "`helm template <release> <chart> -f values.yaml`"
+  },
+  {
+   "id": "c45",
+   "chapter": 8,
+   "front": "Install-or-upgrade in one idempotent command?",
+   "back": "`helm upgrade --install <release> <chart>`"
+  },
+  {
+   "id": "c46",
+   "chapter": 8,
+   "front": "See a release's applied values?",
+   "back": "`helm get values <release> -n <ns>`"
+  },
+  {
+   "id": "c47",
+   "chapter": 8,
+   "front": "Apply a kustomization directory?",
+   "back": "`kubectl apply -k <dir>` (print only: `kubectl kustomize <dir>`)."
+  },
+  {
+   "id": "c48",
+   "chapter": 8,
+   "front": "Kustomize: base and overlays?",
+   "back": "Base holds shared manifests; each overlay references the base and adds patches, prefixes, images, namespace."
+  },
+  {
+   "id": "c49",
+   "chapter": 9,
+   "front": "emptyDir lifetime?",
+   "back": "Exists as long as the Pod on that node; deleted when the Pod is removed."
+  },
+  {
+   "id": "c50",
+   "chapter": 9,
+   "front": "PV vs PVC scope?",
+   "back": "PV is cluster-scoped; PVC is namespaced."
+  },
+  {
+   "id": "c51",
+   "chapter": 9,
+   "front": "Four access modes?",
+   "back": "ReadWriteOnce, ReadOnlyMany, ReadWriteMany, ReadWriteOncePod."
+  },
+  {
+   "id": "c52",
+   "chapter": 9,
+   "front": "Retain vs Delete reclaim policy?",
+   "back": "Retain keeps the volume (PV becomes Released, manual cleanup); Delete removes the backing storage."
+  },
+  {
+   "id": "c53",
+   "chapter": 9,
+   "front": "WaitForFirstConsumer?",
+   "back": "StorageClass binding mode that delays PV binding/provisioning until a Pod using the PVC is scheduled (respects topology)."
+  },
+  {
+   "id": "c54",
+   "chapter": 9,
+   "front": "What lets you grow a PVC?",
+   "back": "`allowVolumeExpansion: true` on its StorageClass, then edit the PVC's requests.storage."
+  },
+  {
+   "id": "c55",
+   "chapter": 9,
+   "front": "Mark a StorageClass as default?",
+   "back": "Annotation `storageclass.kubernetes.io/is-default-class: \"true\"`."
+  },
+  {
+   "id": "c56",
+   "chapter": 9,
+   "front": "Are Secrets encrypted by default?",
+   "back": "No, only base64-encoded in etcd. Configure an EncryptionConfiguration on the API server for encryption at rest."
+  },
+  {
+   "id": "c57",
+   "chapter": 9,
+   "front": "Two ways to consume a ConfigMap?",
+   "back": "As env vars (env/envFrom) or as files via a volume mount."
+  },
+  {
+   "id": "c58",
+   "chapter": 10,
+   "front": "Four Service types?",
+   "back": "ClusterIP, NodePort, LoadBalancer, ExternalName."
+  },
+  {
+   "id": "c59",
+   "chapter": 10,
+   "front": "NodePort default range?",
+   "back": "30000\u201332767"
+  },
+  {
+   "id": "c60",
+   "chapter": 10,
+   "front": "port vs targetPort vs nodePort?",
+   "back": "port: Service's port; targetPort: container's port; nodePort: port opened on every node."
+  },
+  {
+   "id": "c61",
+   "chapter": 10,
+   "front": "Headless Service?",
+   "back": "`clusterIP: None`: DNS returns Pod IPs directly, no virtual IP."
+  },
+  {
+   "id": "c62",
+   "chapter": 10,
+   "front": "Service FQDN format?",
+   "back": "<service>.<namespace>.svc.cluster.local"
+  },
+  {
+   "id": "c63",
+   "chapter": 10,
+   "front": "Service has no endpoints. First suspects?",
+   "back": "Selector doesn't match Pod labels, or Pods aren't Ready."
+  },
+  {
+   "id": "c64",
+   "chapter": 10,
+   "front": "Where is CoreDNS configured?",
+   "back": "ConfigMap `coredns` in kube-system (the Corefile)."
+  },
+  {
+   "id": "c65",
+   "chapter": 11,
+   "front": "Why might an Ingress have no effect?",
+   "back": "No Ingress controller is installed, or the ingressClassName doesn't match one."
+  },
+  {
+   "id": "c66",
+   "chapter": 11,
+   "front": "Ingress pathType values?",
+   "back": "Prefix, Exact, ImplementationSpecific."
+  },
+  {
+   "id": "c67",
+   "chapter": 11,
+   "front": "Gateway API resource roles?",
+   "back": "GatewayClass (infra provider), Gateway (cluster operator: listeners), HTTPRoute (app developer: routing rules)."
+  },
+  {
+   "id": "c68",
+   "chapter": 11,
+   "front": "How does an HTTPRoute attach to a Gateway?",
+   "back": "Through `spec.parentRefs`."
+  },
+  {
+   "id": "c69",
+   "chapter": 11,
+   "front": "Canary split in Gateway API?",
+   "back": "Multiple `backendRefs` with `weight` values in one HTTPRoute rule."
+  },
+  {
+   "id": "c70",
+   "chapter": 11,
+   "front": "Secret type for Ingress TLS?",
+   "back": "kubernetes.io/tls (tls.crt and tls.key)."
+  },
+  {
+   "id": "c71",
+   "chapter": 12,
+   "front": "nodeName vs nodeSelector?",
+   "back": "nodeName skips the scheduler and pins the Pod; nodeSelector filters nodes by label through the scheduler."
+  },
+  {
+   "id": "c72",
+   "chapter": 12,
+   "front": "Hard node affinity field?",
+   "back": "requiredDuringSchedulingIgnoredDuringExecution"
+  },
+  {
+   "id": "c73",
+   "chapter": 12,
+   "front": "Three taint effects?",
+   "back": "NoSchedule, PreferNoSchedule, NoExecute (also evicts running Pods without a toleration)."
+  },
+  {
+   "id": "c74",
+   "chapter": 12,
+   "front": "Remove a taint?",
+   "back": "Same command with a trailing dash: `kubectl taint node n1 key=val:NoSchedule-`"
+  },
+  {
+   "id": "c75",
+   "chapter": 12,
+   "front": "Container exceeds memory limit \u2192 ?",
+   "back": "OOMKilled. Exceeding CPU limit \u2192 throttled."
+  },
+  {
+   "id": "c76",
+   "chapter": 12,
+   "front": "LimitRange vs ResourceQuota?",
+   "back": "LimitRange: per-Pod/container defaults and min/max. ResourceQuota: total caps for a namespace."
+  },
+  {
+   "id": "c77",
+   "chapter": 12,
+   "front": "Spread Pods across nodes with anti-affinity: topologyKey?",
+   "back": "kubernetes.io/hostname"
+  },
+  {
+   "id": "c78",
+   "chapter": 12,
+   "front": "drain flags you almost always need?",
+   "back": "`--ignore-daemonsets --delete-emptydir-data`"
+  },
+  {
+   "id": "c79",
+   "chapter": 13,
+   "front": "Logs of the previous (crashed) container?",
+   "back": "`kubectl logs <pod> -c <c> --previous`"
+  },
+  {
+   "id": "c80",
+   "chapter": 13,
+   "front": "CrashLoopBackOff means?",
+   "back": "The container starts and exits repeatedly; check logs --previous, command/args, probes, config."
+  },
+  {
+   "id": "c81",
+   "chapter": 13,
+   "front": "ImagePullBackOff means?",
+   "back": "Image name/tag wrong, registry unreachable, or missing imagePullSecret."
+  },
+  {
+   "id": "c82",
+   "chapter": 13,
+   "front": "Pod Pending: top causes?",
+   "back": "Insufficient CPU/memory, taints without tolerations, unmatched affinity/nodeSelector, unbound PVC."
+  },
+  {
+   "id": "c83",
+   "chapter": 13,
+   "front": "Node NotReady: first two commands on the node?",
+   "back": "`systemctl status kubelet` and `journalctl -u kubelet`."
+  },
+  {
+   "id": "c84",
+   "chapter": 13,
+   "front": "Events sorted by time?",
+   "back": "`kubectl get events -A --sort-by=.lastTimestamp`"
+  },
+  {
+   "id": "c85",
+   "chapter": 13,
+   "front": "`kubectl top` fails with 'Metrics API not available'?",
+   "back": "metrics-server is not installed or not healthy."
+  },
+  {
+   "id": "c86",
+   "chapter": 13,
+   "front": "Default kubelet config file?",
+   "back": "/var/lib/kubelet/config.yaml (plus flags in /var/lib/kubelet/kubeadm-flags.env)."
+  },
+  {
+   "id": "c87",
+   "chapter": 13,
+   "front": "Where do container logs live on a node?",
+   "back": "/var/log/pods/ and /var/log/containers/ (symlinks)."
+  },
+  {
+   "id": "c88",
+   "chapter": 14,
+   "front": "Required format of a CRD's metadata.name?",
+   "back": "<plural>.<group>, e.g. crontabs.stable.example.com"
+  },
+  {
+   "id": "c89",
+   "chapter": 14,
+   "front": "CRD vs operator?",
+   "back": "CRD adds a type to the API; an operator is a controller that watches that type and reconciles real resources."
+  },
+  {
+   "id": "c90",
+   "chapter": 14,
+   "front": "CRD scope options?",
+   "back": "Namespaced or Cluster."
+  },
+  {
+   "id": "c91",
+   "chapter": 15,
+   "front": "Order a request passes through?",
+   "back": "Authentication \u2192 Authorization \u2192 Admission control (mutating, then validating) \u2192 etcd."
+  },
+  {
+   "id": "c92",
+   "chapter": 15,
+   "front": "Default authorization modes on kubeadm?",
+   "back": "Node,RBAC"
+  },
+  {
+   "id": "c93",
+   "chapter": 15,
+   "front": "RoleBinding referencing a ClusterRole grants\u2026?",
+   "back": "The ClusterRole's permissions only inside the RoleBinding's namespace."
+  },
+  {
+   "id": "c94",
+   "chapter": 15,
+   "front": "Pod Security Admission levels?",
+   "back": "privileged, baseline, restricted (modes: enforce, audit, warn)."
+  },
+  {
+   "id": "c95",
+   "chapter": 15,
+   "front": "Effect of a NetworkPolicy selecting a Pod with an empty ingress list?",
+   "back": "All ingress to that Pod is denied (default deny)."
+  },
+  {
+   "id": "c96",
+   "chapter": 15,
+   "front": "Do NetworkPolicies work with every CNI?",
+   "back": "No. The CNI must enforce them (Calico, Cilium do; plain Flannel does not)."
+  },
+  {
+   "id": "c97",
+   "chapter": 15,
+   "front": "Allow ingress only from Pods in namespace 'prod' with app=api?",
+   "back": "One `from` entry containing both namespaceSelector and podSelector (AND). Two separate entries would be OR."
+  },
+  {
+   "id": "c98",
+   "chapter": 15,
+   "front": "Approve a user's certificate request?",
+   "back": "`kubectl certificate approve <csr-name>`"
+  },
+  {
+   "id": "c99",
+   "chapter": 15,
+   "front": "Make a container refuse to run as root?",
+   "back": "securityContext `runAsNonRoot: true` (and a non-zero runAsUser)."
+  },
+  {
+   "id": "c100",
+   "chapter": 16,
+   "front": "etcd members needed to tolerate 2 failures?",
+   "back": "5 (quorum = n/2 + 1)."
+  },
+  {
+   "id": "c101",
+   "chapter": 16,
+   "front": "Stacked vs external etcd?",
+   "back": "Stacked: etcd runs on each control plane node. External: separate etcd hosts, more resilient, more machines."
+  },
+  {
+   "id": "c102",
+   "chapter": 16,
+   "front": "kubeadm flags for an HA control plane init?",
+   "back": "`--control-plane-endpoint=<LB>:6443 --upload-certs`"
+  },
+  {
+   "id": "c103",
+   "chapter": 16,
+   "front": "Join an extra control plane node?",
+   "back": "`kubeadm join ... --control-plane --certificate-key <key>`"
+  },
+  {
+   "id": "c104",
+   "chapter": 16,
+   "front": "After an etcd restore to a new data dir, what must you change?",
+   "back": "The etcd static Pod's hostPath / --data-dir in /etc/kubernetes/manifests/etcd.yaml."
+  },
+  {
+   "id": "c105",
+   "chapter": 17,
+   "front": "First action on every exam task?",
+   "back": "Run the context switch command given in the task."
+  },
+  {
+   "id": "c106",
+   "chapter": 17,
+   "front": "Generate a Pod YAML without creating it?",
+   "back": "`kubectl run p --image=nginx --dry-run=client -o yaml > p.yaml`"
+  },
+  {
+   "id": "c107",
+   "chapter": 17,
+   "front": "Pass mark and duration?",
+   "back": "66% in 2 hours."
+  },
+  {
+   "id": "c108",
+   "chapter": 6,
+   "front": "PriorityClass: what does a higher value mean?",
+   "back": "Pods with a higher value are scheduled first and can preempt lower-priority Pods. The system-* classes are reserved.",
+   "hot": true
+  },
+  {
+   "id": "c109",
+   "chapter": 6,
+   "front": "Create a PriorityClass imperatively?",
+   "back": "`kubectl create priorityclass high --value=100000 --description='...'`",
+   "hot": true
+  },
+  {
+   "id": "c110",
+   "chapter": 6,
+   "front": "Where does a Pod reference a PriorityClass?",
+   "back": "`spec.priorityClassName` in the Pod (or Deployment template).",
+   "hot": true
+  },
+  {
+   "id": "c111",
+   "chapter": 6,
+   "front": "VPA update modes?",
+   "back": "Off (recommend only), Initial (set at creation), Recreate/Auto (evict and resize). VPA is an add-on, not built in.",
+   "hot": true
+  },
+  {
+   "id": "c112",
+   "chapter": 6,
+   "front": "HPA autoscaling/v2: where is scale-down tuned?",
+   "back": "`spec.behavior.scaleDown` (e.g. stabilizationWindowSeconds, policies).",
+   "hot": true
+  },
+  {
+   "id": "c113",
+   "chapter": 3,
+   "front": "Install a .deb runtime package such as cri-dockerd?",
+   "back": "`dpkg -i file.deb`, then `systemctl enable --now cri-docker.service`.",
+   "hot": true
+  },
+  {
+   "id": "c114",
+   "chapter": 3,
+   "front": "Make kernel parameters persistent?",
+   "back": "Put them in /etc/sysctl.d/*.conf, then run `sysctl --system`.",
+   "hot": true
+  },
+  {
+   "id": "c115",
+   "chapter": 3,
+   "front": "Kernel settings Kubernetes networking needs?",
+   "back": "net.ipv4.ip_forward=1 and net.bridge.bridge-nf-call-iptables=1, with the br_netfilter module loaded.",
+   "hot": true
+  },
+  {
+   "id": "c116",
+   "chapter": 3,
+   "front": "Point kubeadm at a non-default runtime?",
+   "back": "`--cri-socket unix:///var/run/cri-dockerd.sock` (or criSocket in the kubeadm config).",
+   "hot": true
+  },
+  {
+   "id": "c117",
+   "chapter": 4,
+   "front": "Install Calico with the operator: two steps?",
+   "back": "Create tigera-operator.yaml, then custom-resources.yaml with the ipPools cidr matching --pod-network-cidr.",
+   "hot": true
+  },
+  {
+   "id": "c118",
+   "chapter": 4,
+   "front": "Which common CNIs enforce NetworkPolicy?",
+   "back": "Calico and Cilium do; Flannel on its own does not.",
+   "hot": true
+  },
+  {
+   "id": "c119",
+   "chapter": 4,
+   "front": "Share files between an app and a log sidecar?",
+   "back": "Mount the same emptyDir volume in both containers.",
+   "hot": true
+  },
+  {
+   "id": "c120",
+   "chapter": 8,
+   "front": "Install a chart but leave its CRDs alone?",
+   "back": "`helm install --skip-crds`, or the chart's own value (e.g. crds.install=false). `helm template` needs `--include-crds` to render CRDs at all.",
+   "hot": true
+  },
+  {
+   "id": "c121",
+   "chapter": 8,
+   "front": "Pin and discover chart versions?",
+   "back": "`helm search repo name --versions`, then `--version x.y.z` on install/upgrade/template.",
+   "hot": true
+  },
+  {
+   "id": "c122",
+   "chapter": 8,
+   "front": "Show a chart's default values?",
+   "back": "`helm show values repo/chart`",
+   "hot": true
+  },
+  {
+   "id": "c123",
+   "chapter": 8,
+   "front": "Kustomize: change an image tag without editing manifests?",
+   "back": "The `images:` field (or `kustomize edit set image app=nginx:1.28`).",
+   "hot": true
+  },
+  {
+   "id": "c124",
+   "chapter": 8,
+   "front": "Kustomize patch kinds?",
+   "back": "Strategic-merge and JSON 6902 patches, both under `patches:` with an optional `target`.",
+   "hot": true
+  },
+  {
+   "id": "c125",
+   "chapter": 11,
+   "front": "TLS on a Gateway listener?",
+   "back": "protocol HTTPS, `tls.mode: Terminate`, `certificateRefs` pointing at a kubernetes.io/tls Secret.",
+   "hot": true
+  },
+  {
+   "id": "c126",
+   "chapter": 11,
+   "front": "Ingress \u2192 Gateway API mapping?",
+   "back": "IngressClass \u2192 GatewayClass; host + TLS \u2192 Gateway listener; rules, paths, backends \u2192 HTTPRoute.",
+   "hot": true
+  },
+  {
+   "id": "c127",
+   "chapter": 11,
+   "front": "Let routes from other namespaces attach to a Gateway?",
+   "back": "Listener `allowedRoutes.namespaces.from: All` (or Selector). The default is Same.",
+   "hot": true
+  },
+  {
+   "id": "c128",
+   "chapter": 11,
+   "front": "How do you know a Gateway is ready?",
+   "back": "`kubectl get gateway` shows PROGRAMMED True and an ADDRESS.",
+   "hot": true
+  },
+  {
+   "id": "c129",
+   "chapter": 14,
+   "front": "Read docs for a custom resource field?",
+   "back": "`kubectl explain <kind>.spec.<field> --api-version=<group>/<version>`",
+   "hot": true
+  },
+  {
+   "id": "c130",
+   "chapter": 14,
+   "front": "List the CRDs one project installed?",
+   "back": "`kubectl get crd | grep <group>` or `kubectl api-resources --api-group=<group>`.",
+   "hot": true
+  },
+  {
+   "id": "c131",
+   "chapter": 15,
+   "front": "Select a namespace by name in a NetworkPolicy?",
+   "back": "namespaceSelector on the automatic label `kubernetes.io/metadata.name: <ns>`.",
+   "hot": true
+  },
+  {
+   "id": "c132",
+   "chapter": 9,
+   "front": "Reuse a Released PV with a new claim?",
+   "back": "Remove `spec.claimRef` from the PV, then create a PVC with `volumeName: <pv>` and matching class, size and access mode.",
+   "hot": true
+  },
+  {
+   "id": "c133",
+   "chapter": 13,
+   "front": "Find the Pod with the most restarts?",
+   "back": "`kubectl get pods -A --sort-by='.status.containerStatuses[0].restartCount'`",
+   "hot": true
+  },
+  {
+   "id": "c134",
+   "chapter": 13,
+   "front": "Pods reach Services by IP but not by name: check?",
+   "back": "CoreDNS Pods/replicas, the kube-dns Service endpoints, and the coredns ConfigMap (Corefile).",
+   "hot": true
+  }
+ ],
+ "questions": [
+  {
+   "id": "q0",
+   "chapter": 2,
+   "question": "Which component decides which node a new Pod runs on?",
+   "options": [
+    "kubelet",
+    "kube-scheduler",
+    "kube-controller-manager",
+    "kube-proxy"
+   ],
+   "answer": 1,
+   "explanation": "The scheduler filters and scores nodes then writes nodeName; the kubelet on that node starts it."
+  },
+  {
+   "id": "q1",
+   "chapter": 2,
+   "question": "What stores the cluster's desired state?",
+   "options": [
+    "The kubelet's cache",
+    "etcd",
+    "CoreDNS",
+    "The container runtime"
+   ],
+   "answer": 1,
+   "explanation": "etcd is the key-value store; only the API server reads and writes it."
+  },
+  {
+   "id": "q2",
+   "chapter": 2,
+   "question": "Containers in the same Pod share\u2026",
+   "options": [
+    "Nothing",
+    "Only the filesystem",
+    "Network namespace (IP) and can share volumes",
+    "The same image"
+   ],
+   "answer": 2,
+   "explanation": "Containers in a Pod reach each other on localhost and can mount the same volumes."
+  },
+  {
+   "id": "q3",
+   "chapter": 3,
+   "question": "After `kubeadm init`, `kubectl get nodes` shows NotReady. Most likely fix?",
+   "options": [
+    "Restart etcd",
+    "Install a CNI plugin",
+    "Disable kube-proxy",
+    "Re-run kubeadm init"
+   ],
+   "answer": 1,
+   "explanation": "Nodes report NotReady until a network plugin is configured."
+  },
+  {
+   "id": "q4",
+   "chapter": 3,
+   "question": "Correct order to upgrade a kubeadm control plane node?",
+   "options": [
+    "kubelet \u2192 kubeadm \u2192 apply",
+    "kubeadm package \u2192 upgrade plan \u2192 upgrade apply \u2192 drain \u2192 kubelet/kubectl \u2192 restart \u2192 uncordon",
+    "drain \u2192 kubelet \u2192 kubeadm apply",
+    "upgrade apply \u2192 kubeadm package \u2192 kubelet"
+   ],
+   "answer": 1,
+   "explanation": "kubeadm must be upgraded first; kubelet is upgraded after apply with the node drained."
+  },
+  {
+   "id": "q5",
+   "chapter": 3,
+   "question": "Which is required for kubelet with default kubeadm settings?",
+   "options": [
+    "Swap enabled",
+    "cgroupfs driver in containerd",
+    "Swap disabled (unless configured otherwise) and matching systemd cgroup driver",
+    "SELinux enforcing"
+   ],
+   "answer": 2,
+   "explanation": "kubeadm defaults kubelet to the systemd cgroup driver; containerd must match and swap must be off by default."
+  },
+  {
+   "id": "q6",
+   "chapter": 3,
+   "question": "Which flag set lets etcdctl authenticate to a kubeadm etcd?",
+   "options": [
+    "--user and --password",
+    "--cacert, --cert, --key",
+    "--token",
+    "--insecure-skip-tls-verify only"
+   ],
+   "answer": 1,
+   "explanation": "etcd uses mutual TLS; supply the CA, client cert and key."
+  },
+  {
+   "id": "q7",
+   "chapter": 3,
+   "question": "You are on 1.33 and must reach 1.35. What do you do?",
+   "options": [
+    "Upgrade straight to 1.35",
+    "Upgrade to 1.34 then 1.35",
+    "Reinstall",
+    "Upgrade workers first"
+   ],
+   "answer": 1,
+   "explanation": "kubeadm supports one minor version jump at a time."
+  },
+  {
+   "id": "q8",
+   "chapter": 3,
+   "question": "On a worker node, which command updates its kubelet configuration during an upgrade?",
+   "options": [
+    "kubeadm upgrade apply",
+    "kubeadm upgrade node",
+    "kubeadm init phase",
+    "kubectl upgrade"
+   ],
+   "answer": 1,
+   "explanation": "`kubeadm upgrade apply` is for the first control plane; others use `kubeadm upgrade node`."
+  },
+  {
+   "id": "q9",
+   "chapter": 4,
+   "question": "You edited /etc/kubernetes/manifests/kube-scheduler.yaml. How do you apply it?",
+   "options": [
+    "kubectl apply -f",
+    "Nothing: the kubelet notices and recreates the static Pod",
+    "systemctl restart kube-scheduler",
+    "kubectl rollout restart"
+   ],
+   "answer": 1,
+   "explanation": "Static Pods are managed by the kubelet watching that directory."
+  },
+  {
+   "id": "q10",
+   "chapter": 4,
+   "question": "Which runs as a systemd service rather than a Pod on kubeadm clusters?",
+   "options": [
+    "etcd",
+    "kube-apiserver",
+    "kubelet",
+    "CoreDNS"
+   ],
+   "answer": 2,
+   "explanation": "The kubelet must exist to run static Pods, so it runs under systemd."
+  },
+  {
+   "id": "q11",
+   "chapter": 4,
+   "question": "kubectl hangs because the API server is down. Best tool to see why?",
+   "options": [
+    "kubectl logs",
+    "crictl ps -a and crictl logs",
+    "kubectl describe",
+    "helm status"
+   ],
+   "answer": 1,
+   "explanation": "crictl talks to the runtime directly on the node."
+  },
+  {
+   "id": "q12",
+   "chapter": 4,
+   "question": "What does kube-proxy implement?",
+   "options": [
+    "Pod-to-Pod routing",
+    "Service virtual IPs via iptables/IPVS/nftables",
+    "DNS",
+    "Ingress"
+   ],
+   "answer": 1,
+   "explanation": "Pod networking is the CNI's job; kube-proxy handles Service VIPs."
+  },
+  {
+   "id": "q13",
+   "chapter": 4,
+   "question": "An init container with restartPolicy: Always is\u2026",
+   "options": [
+    "Invalid",
+    "A native sidecar",
+    "Run after the main container",
+    "Ignored"
+   ],
+   "answer": 1,
+   "explanation": "Native sidecars start before app containers and keep running."
+  },
+  {
+   "id": "q14",
+   "chapter": 5,
+   "question": "Which apiVersion is correct for a NetworkPolicy?",
+   "options": [
+    "v1",
+    "apps/v1",
+    "networking.k8s.io/v1",
+    "policy/v1"
+   ],
+   "answer": 2,
+   "explanation": "NetworkPolicy and Ingress live in networking.k8s.io/v1."
+  },
+  {
+   "id": "q15",
+   "chapter": 5,
+   "question": "How do you test whether user 'jane' can list secrets in 'dev'?",
+   "options": [
+    "kubectl get secrets --user=jane",
+    "kubectl auth can-i list secrets -n dev --as=jane",
+    "kubectl describe role jane",
+    "kubectl whoami"
+   ],
+   "answer": 1,
+   "explanation": "`--as` impersonates the user for the check."
+  },
+  {
+   "id": "q16",
+   "chapter": 5,
+   "question": "Which object is cluster-scoped?",
+   "options": [
+    "ConfigMap",
+    "PersistentVolumeClaim",
+    "PersistentVolume",
+    "Role"
+   ],
+   "answer": 2,
+   "explanation": "PVs are cluster resources; PVCs bind to them from a namespace."
+  },
+  {
+   "id": "q17",
+   "chapter": 5,
+   "question": "The kubeconfig element tying a user to a cluster and namespace is a\u2026",
+   "options": [
+    "context",
+    "binding",
+    "profile",
+    "token"
+   ],
+   "answer": 0,
+   "explanation": "Contexts combine cluster, user and optional namespace."
+  },
+  {
+   "id": "q18",
+   "chapter": 6,
+   "question": "Which controller guarantees one Pod per node?",
+   "options": [
+    "Deployment",
+    "DaemonSet",
+    "StatefulSet",
+    "ReplicaSet"
+   ],
+   "answer": 1,
+   "explanation": "DaemonSets schedule a Pod on each matching node, including new ones."
+  },
+  {
+   "id": "q19",
+   "chapter": 6,
+   "question": "A StatefulSet named db with 3 replicas creates Pods named\u2026",
+   "options": [
+    "db-xxxxx random",
+    "db-0, db-1, db-2",
+    "db-a, db-b, db-c",
+    "db1, db2, db3"
+   ],
+   "answer": 1,
+   "explanation": "Ordinal, stable names."
+  },
+  {
+   "id": "q20",
+   "chapter": 6,
+   "question": "An HPA shows <unknown>/70% for CPU. Likely cause?",
+   "options": [
+    "Too many replicas",
+    "Missing CPU requests or metrics-server",
+    "Wrong apiVersion",
+    "Pod anti-affinity"
+   ],
+   "answer": 1,
+   "explanation": "Utilisation is computed against requests from metrics-server data."
+  },
+  {
+   "id": "q21",
+   "chapter": 6,
+   "question": "Which field makes a Job run 5 Pods at once?",
+   "options": [
+    "completions",
+    "parallelism",
+    "backoffLimit",
+    "replicas"
+   ],
+   "answer": 1,
+   "explanation": "parallelism controls concurrency; completions the total successes needed."
+  },
+  {
+   "id": "q22",
+   "chapter": 7,
+   "question": "Which change triggers a new Deployment rollout?",
+   "options": [
+    "kubectl scale",
+    "Changing the container image",
+    "Adding a label to the Deployment metadata",
+    "Changing replicas"
+   ],
+   "answer": 1,
+   "explanation": "Only Pod template changes create a new ReplicaSet."
+  },
+  {
+   "id": "q23",
+   "chapter": 7,
+   "question": "Default maxUnavailable for RollingUpdate?",
+   "options": [
+    "0",
+    "1",
+    "25%",
+    "50%"
+   ],
+   "answer": 2,
+   "explanation": "Both maxSurge and maxUnavailable default to 25%."
+  },
+  {
+   "id": "q24",
+   "chapter": 7,
+   "question": "Which strategy causes downtime by design?",
+   "options": [
+    "RollingUpdate",
+    "Recreate",
+    "BlueGreen",
+    "Canary"
+   ],
+   "answer": 1,
+   "explanation": "Recreate kills old Pods before starting new ones."
+  },
+  {
+   "id": "q25",
+   "chapter": 7,
+   "question": "How do you go back to revision 3?",
+   "options": [
+    "kubectl rollout undo deploy/web --to-revision=3",
+    "kubectl rollback web 3",
+    "kubectl apply --revision=3",
+    "kubectl set revision 3"
+   ],
+   "answer": 0,
+   "explanation": "rollout undo with --to-revision."
+  },
+  {
+   "id": "q26",
+   "chapter": 7,
+   "question": "You delete a ReplicaSet with --cascade=orphan. The Pods\u2026",
+   "options": [
+    "Are deleted",
+    "Keep running unmanaged until a matching controller adopts them",
+    "Move to Pending",
+    "Restart"
+   ],
+   "answer": 1,
+   "explanation": "Orphaned Pods survive and can be adopted by a new RS with the same selector."
+  },
+  {
+   "id": "q27",
+   "chapter": 8,
+   "question": "Render Helm templates locally without touching the cluster:",
+   "options": [
+    "helm install --dry-run=server",
+    "helm template",
+    "helm lint",
+    "helm show values"
+   ],
+   "answer": 1,
+   "explanation": "helm template renders manifests client-side."
+  },
+  {
+   "id": "q28",
+   "chapter": 8,
+   "question": "Override a single chart value at install time:",
+   "options": [
+    "--values-only",
+    "--set key=value",
+    "--override",
+    "-e key=value"
+   ],
+   "answer": 1,
+   "explanation": "--set or -f file.yaml."
+  },
+  {
+   "id": "q29",
+   "chapter": 8,
+   "question": "Apply a kustomize overlay:",
+   "options": [
+    "kubectl apply -f overlays/prod",
+    "kubectl apply -k overlays/prod",
+    "kustomize install",
+    "helm apply -k"
+   ],
+   "answer": 1,
+   "explanation": "-k builds the kustomization then applies it."
+  },
+  {
+   "id": "q30",
+   "chapter": 8,
+   "question": "Which Kustomize field adds a prefix to every resource name?",
+   "options": [
+    "namePrefix",
+    "prefix",
+    "nameSuffix",
+    "commonPrefix"
+   ],
+   "answer": 0,
+   "explanation": "namePrefix (and nameSuffix) transform names."
+  },
+  {
+   "id": "q31",
+   "chapter": 9,
+   "question": "A PVC stays Pending with a StorageClass using WaitForFirstConsumer. Why?",
+   "options": [
+    "It's broken",
+    "No Pod using it has been scheduled yet",
+    "The PV is too big",
+    "Retain policy"
+   ],
+   "answer": 1,
+   "explanation": "Binding waits for a consuming Pod so topology can be respected."
+  },
+  {
+   "id": "q32",
+   "chapter": 9,
+   "question": "Which access mode allows mounting read-write by a single Pod only?",
+   "options": [
+    "RWO",
+    "RWX",
+    "ROX",
+    "RWOP"
+   ],
+   "answer": 3,
+   "explanation": "ReadWriteOncePod restricts to one Pod; RWO is one node."
+  },
+  {
+   "id": "q33",
+   "chapter": 9,
+   "question": "PVC deleted, PV has reclaimPolicy Retain. PV status becomes\u2026",
+   "options": [
+    "Available",
+    "Bound",
+    "Released",
+    "Failed"
+   ],
+   "answer": 2,
+   "explanation": "Released: data kept, needs manual cleanup before reuse."
+  },
+  {
+   "id": "q34",
+   "chapter": 9,
+   "question": "Which volume type disappears with the Pod?",
+   "options": [
+    "hostPath",
+    "emptyDir",
+    "persistentVolumeClaim",
+    "nfs"
+   ],
+   "answer": 1,
+   "explanation": "emptyDir is ephemeral scratch space."
+  },
+  {
+   "id": "q35",
+   "chapter": 9,
+   "question": "How do you grow an existing PVC from 1Gi to 2Gi?",
+   "options": [
+    "Delete and recreate",
+    "Edit spec.resources.requests.storage (StorageClass must allowVolumeExpansion)",
+    "Edit the PV only",
+    "Not possible"
+   ],
+   "answer": 1,
+   "explanation": "Online expansion works when the class allows it."
+  },
+  {
+   "id": "q36",
+   "chapter": 9,
+   "question": "Secret values in YAML `data:` must be\u2026",
+   "options": [
+    "Plain text",
+    "base64-encoded",
+    "Encrypted with GPG",
+    "Hex"
+   ],
+   "answer": 1,
+   "explanation": "Use stringData for plain text instead."
+  },
+  {
+   "id": "q37",
+   "chapter": 10,
+   "question": "Which Service type is the default?",
+   "options": [
+    "NodePort",
+    "ClusterIP",
+    "LoadBalancer",
+    "ExternalName"
+   ],
+   "answer": 1,
+   "explanation": "ClusterIP is internal-only."
+  },
+  {
+   "id": "q38",
+   "chapter": 10,
+   "question": "A Service routes to no Pods. kubectl get endpoints shows <none>. Check first:",
+   "options": [
+    "kube-proxy version",
+    "Service selector vs Pod labels",
+    "CoreDNS",
+    "etcd"
+   ],
+   "answer": 1,
+   "explanation": "A selector mismatch (or unready Pods) leaves endpoints empty."
+  },
+  {
+   "id": "q39",
+   "chapter": 10,
+   "question": "targetPort in a Service is\u2026",
+   "options": [
+    "The port on the node",
+    "The port clients use",
+    "The container port traffic is sent to",
+    "The DNS port"
+   ],
+   "answer": 2,
+   "explanation": "port is the Service's; targetPort is the backend's."
+  },
+  {
+   "id": "q40",
+   "chapter": 10,
+   "question": "DNS name for Service 'api' in namespace 'shop'?",
+   "options": [
+    "api.shop.cluster.local",
+    "api.shop.svc.cluster.local",
+    "shop.api.svc",
+    "api.svc.shop"
+   ],
+   "answer": 1,
+   "explanation": "<svc>.<ns>.svc.<cluster-domain>"
+  },
+  {
+   "id": "q41",
+   "chapter": 10,
+   "question": "Which Service has no ClusterIP?",
+   "options": [
+    "NodePort",
+    "Headless (clusterIP: None)",
+    "LoadBalancer",
+    "ClusterIP"
+   ],
+   "answer": 1,
+   "explanation": "Headless Services publish Pod IPs directly."
+  },
+  {
+   "id": "q42",
+   "chapter": 11,
+   "question": "An Ingress resource exists but nothing responds. First check:",
+   "options": [
+    "etcd health",
+    "An Ingress controller is running and ingressClassName matches",
+    "kube-proxy mode",
+    "PV status"
+   ],
+   "answer": 1,
+   "explanation": "Ingress objects need a controller to implement them."
+  },
+  {
+   "id": "q43",
+   "chapter": 11,
+   "question": "In Gateway API, which resource defines listeners (ports, hostnames, TLS)?",
+   "options": [
+    "GatewayClass",
+    "Gateway",
+    "HTTPRoute",
+    "Service"
+   ],
+   "answer": 1,
+   "explanation": "Gateway declares listeners; routes attach to it."
+  },
+  {
+   "id": "q44",
+   "chapter": 11,
+   "question": "How does an HTTPRoute bind to a Gateway?",
+   "options": [
+    "spec.gatewayName",
+    "spec.parentRefs",
+    "metadata.labels",
+    "ingressClassName"
+   ],
+   "answer": 1,
+   "explanation": "parentRefs reference the Gateway (and optionally a listener sectionName)."
+  },
+  {
+   "id": "q45",
+   "chapter": 11,
+   "question": "Which HTTPRoute feature does a 90/10 canary?",
+   "options": [
+    "Two backendRefs with weights 90 and 10",
+    "Two Gateways",
+    "Two GatewayClasses",
+    "pathType Exact"
+   ],
+   "answer": 0,
+   "explanation": "Weighted backendRefs split traffic."
+  },
+  {
+   "id": "q46",
+   "chapter": 12,
+   "question": "A Pod must only run on nodes labelled disk=ssd. Simplest field?",
+   "options": [
+    "nodeName",
+    "nodeSelector",
+    "tolerations",
+    "priorityClassName"
+   ],
+   "answer": 1,
+   "explanation": "nodeSelector: {disk: ssd}."
+  },
+  {
+   "id": "q47",
+   "chapter": 12,
+   "question": "Taint effect that also evicts already-running Pods?",
+   "options": [
+    "NoSchedule",
+    "PreferNoSchedule",
+    "NoExecute",
+    "Evict"
+   ],
+   "answer": 2,
+   "explanation": "NoExecute evicts Pods lacking a matching toleration."
+  },
+  {
+   "id": "q48",
+   "chapter": 12,
+   "question": "A toleration\u2026",
+   "options": [
+    "Forces a Pod onto a tainted node",
+    "Allows (but doesn't force) a Pod onto a tainted node",
+    "Removes taints",
+    "Is a node label"
+   ],
+   "answer": 1,
+   "explanation": "Combine with affinity to force placement."
+  },
+  {
+   "id": "q49",
+   "chapter": 12,
+   "question": "Container hits its memory limit:",
+   "options": [
+    "Throttled",
+    "OOMKilled",
+    "Evicted to another node",
+    "Nothing"
+   ],
+   "answer": 1,
+   "explanation": "Memory isn't compressible; the container is killed."
+  },
+  {
+   "id": "q50",
+   "chapter": 12,
+   "question": "Which object sets default requests for containers that don't specify any?",
+   "options": [
+    "ResourceQuota",
+    "LimitRange",
+    "PriorityClass",
+    "HPA"
+   ],
+   "answer": 1,
+   "explanation": "LimitRange can set defaultRequest and default limits."
+  },
+  {
+   "id": "q51",
+   "chapter": 12,
+   "question": "Spread replicas so no two share a node:",
+   "options": [
+    "podAffinity with topologyKey zone",
+    "podAntiAffinity with topologyKey kubernetes.io/hostname",
+    "nodeSelector",
+    "taints"
+   ],
+   "answer": 1,
+   "explanation": "Anti-affinity on hostname keeps them apart."
+  },
+  {
+   "id": "q52",
+   "chapter": 13,
+   "question": "Pod is CrashLoopBackOff. Most useful first command?",
+   "options": [
+    "kubectl logs pod --previous",
+    "kubectl delete pod",
+    "kubectl top pod",
+    "kubectl get svc"
+   ],
+   "answer": 0,
+   "explanation": "See why the last run exited."
+  },
+  {
+   "id": "q53",
+   "chapter": 13,
+   "question": "Pod is Pending with event '0/3 nodes available: 3 Insufficient memory'. Fix:",
+   "options": [
+    "Raise the memory limit",
+    "Lower memory requests or add capacity",
+    "Add a toleration",
+    "Change image"
+   ],
+   "answer": 1,
+   "explanation": "Scheduling uses requests."
+  },
+  {
+   "id": "q54",
+   "chapter": 13,
+   "question": "Node NotReady; on the node `systemctl status kubelet` shows inactive (dead). Fix:",
+   "options": [
+    "kubeadm reset",
+    "systemctl enable --now kubelet, then check journalctl if it fails",
+    "Reboot etcd",
+    "Delete the node"
+   ],
+   "answer": 1,
+   "explanation": "Start and enable kubelet; read logs for config errors."
+  },
+  {
+   "id": "q55",
+   "chapter": 13,
+   "question": "`kubectl top pods` errors 'Metrics API not available'. Cause?",
+   "options": [
+    "RBAC",
+    "metrics-server not running",
+    "Wrong context",
+    "kube-proxy down"
+   ],
+   "answer": 1,
+   "explanation": "top relies on the metrics.k8s.io API from metrics-server."
+  },
+  {
+   "id": "q56",
+   "chapter": 13,
+   "question": "Where would a typo in kube-apiserver flags be fixed?",
+   "options": [
+    "/etc/kubernetes/manifests/kube-apiserver.yaml",
+    "/var/lib/kubelet/config.yaml",
+    "~/.kube/config",
+    "/etc/cni/net.d"
+   ],
+   "answer": 0,
+   "explanation": "The API server is a static Pod defined there."
+  },
+  {
+   "id": "q57",
+   "chapter": 13,
+   "question": "Get logs from a specific container in a multi-container Pod:",
+   "options": [
+    "kubectl logs pod/container",
+    "kubectl logs pod -c container",
+    "kubectl logs container.pod",
+    "kubectl exec logs"
+   ],
+   "answer": 1,
+   "explanation": "-c selects the container."
+  },
+  {
+   "id": "q58",
+   "chapter": 13,
+   "question": "Pod is ImagePullBackOff. Least likely cause?",
+   "options": [
+    "Typo in image tag",
+    "Private registry without imagePullSecret",
+    "Memory limit too low",
+    "Registry unreachable"
+   ],
+   "answer": 2,
+   "explanation": "Limits matter after the container starts, not when pulling."
+  },
+  {
+   "id": "q59",
+   "chapter": 13,
+   "question": "Which adds an ephemeral debugging container to a running Pod?",
+   "options": [
+    "kubectl attach",
+    "kubectl debug -it pod/x --image=busybox --target=app",
+    "kubectl exec --new",
+    "kubectl cp"
+   ],
+   "answer": 1,
+   "explanation": "Ephemeral containers via kubectl debug."
+  },
+  {
+   "id": "q60",
+   "chapter": 14,
+   "question": "A CRD's metadata.name for plural 'backups' in group 'ops.example.com' must be:",
+   "options": [
+    "backups",
+    "ops.example.com",
+    "backups.ops.example.com",
+    "Backup.ops"
+   ],
+   "answer": 2,
+   "explanation": "<plural>.<group>"
+  },
+  {
+   "id": "q61",
+   "chapter": 14,
+   "question": "What turns a CRD into automation?",
+   "options": [
+    "An admission webhook",
+    "A controller/operator watching the custom resources",
+    "A Service",
+    "A ConfigMap"
+   ],
+   "answer": 1,
+   "explanation": "CRDs only store data; controllers act."
+  },
+  {
+   "id": "q62",
+   "chapter": 15,
+   "question": "Request processing order in the API server:",
+   "options": [
+    "Admission \u2192 AuthN \u2192 AuthZ",
+    "AuthN \u2192 AuthZ \u2192 Admission",
+    "AuthZ \u2192 AuthN \u2192 Admission",
+    "Admission \u2192 AuthZ \u2192 AuthN"
+   ],
+   "answer": 1,
+   "explanation": "Who are you, are you allowed, then policy/mutation."
+  },
+  {
+   "id": "q63",
+   "chapter": 15,
+   "question": "Grant a ServiceAccount read on pods in one namespace, reusing the built-in 'view' ClusterRole:",
+   "options": [
+    "ClusterRoleBinding",
+    "RoleBinding in that namespace referencing ClusterRole view",
+    "Role named view",
+    "Edit the ClusterRole"
+   ],
+   "answer": 1,
+   "explanation": "RoleBinding + ClusterRole scopes permissions to one namespace."
+  },
+  {
+   "id": "q64",
+   "chapter": 15,
+   "question": "Namespace label enforcing the strictest Pod Security Standard:",
+   "options": [
+    "pod-security.kubernetes.io/enforce=restricted",
+    "psp=restricted",
+    "security=strict",
+    "pod-security.kubernetes.io/audit=baseline"
+   ],
+   "answer": 0,
+   "explanation": "PSA uses enforce/audit/warn labels with privileged/baseline/restricted."
+  },
+  {
+   "id": "q65",
+   "chapter": 15,
+   "question": "A NetworkPolicy selects app=db with policyTypes [Ingress] and no ingress rules. Result?",
+   "options": [
+    "All ingress to db allowed",
+    "All ingress to db denied",
+    "Egress denied",
+    "No effect"
+   ],
+   "answer": 1,
+   "explanation": "Selected + no rules = default deny for that direction."
+  },
+  {
+   "id": "q66",
+   "chapter": 15,
+   "question": "Ingress `from` with namespaceSelector and podSelector in the SAME list item means\u2026",
+   "options": [
+    "Either matches (OR)",
+    "Both must match (AND)",
+    "Invalid",
+    "Only namespace counts"
+   ],
+   "answer": 1,
+   "explanation": "Same item = AND; separate items = OR. A classic exam trap."
+  },
+  {
+   "id": "q67",
+   "chapter": 15,
+   "question": "A NetworkPolicy has no effect at all. Likely cause?",
+   "options": [
+    "The CNI doesn't enforce NetworkPolicy",
+    "Wrong apiVersion only",
+    "Pods lack resource limits",
+    "kube-proxy in IPVS mode"
+   ],
+   "answer": 0,
+   "explanation": "Enforcement is the CNI's job."
+  },
+  {
+   "id": "q68",
+   "chapter": 15,
+   "question": "Which securityContext field blocks setuid escalation?",
+   "options": [
+    "privileged: false",
+    "allowPrivilegeEscalation: false",
+    "runAsGroup",
+    "fsGroup"
+   ],
+   "answer": 1,
+   "explanation": "It sets no_new_privs on the process."
+  },
+  {
+   "id": "q69",
+   "chapter": 16,
+   "question": "How many etcd members tolerate one failure with the fewest nodes?",
+   "options": [
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "answer": 1,
+   "explanation": "Quorum of 3 is 2, so one may fail. 4 also tolerates only one."
+  },
+  {
+   "id": "q70",
+   "chapter": 16,
+   "question": "Flag that lets extra control plane nodes download shared certs:",
+   "options": [
+    "--upload-certs on init",
+    "--share-certs",
+    "--pki-sync",
+    "--control-plane-only"
+   ],
+   "answer": 0,
+   "explanation": "Then join with --certificate-key."
+  },
+  {
+   "id": "q71",
+   "chapter": 16,
+   "question": "In an HA cluster, kubelets should point at\u2026",
+   "options": [
+    "The first control plane node",
+    "The load-balanced control plane endpoint",
+    "etcd",
+    "CoreDNS"
+   ],
+   "answer": 1,
+   "explanation": "So any API server failure is tolerated."
+  },
+  {
+   "id": "q72",
+   "chapter": 17,
+   "question": "You can't solve a 4% task after 5 minutes. Best move?",
+   "options": [
+    "Keep going",
+    "Flag it, move on, return if time remains",
+    "Restart the exam",
+    "Skip all low tasks"
+   ],
+   "answer": 1,
+   "explanation": "Time is the scarcest resource; partial credit elsewhere is worth more."
+  },
+  {
+   "id": "q73",
+   "chapter": 17,
+   "question": "Quickest way to get a Deployment manifest to edit?",
+   "options": [
+    "Write from memory",
+    "kubectl create deploy x --image=nginx --dry-run=client -o yaml > x.yaml",
+    "Copy from Helm",
+    "kubectl get deploy -o json"
+   ],
+   "answer": 1,
+   "explanation": "Imperative generation, then edit."
+  },
+  {
+   "id": "q74",
+   "chapter": 8,
+   "question": "`helm template` output has none of the chart's CRDs. Why?",
+   "options": [
+    "The chart is broken",
+    "helm template leaves CRDs out unless --include-crds is set",
+    "Charts never ship CRDs",
+    "You must add --skip-crds"
+   ],
+   "answer": 1,
+   "explanation": "CRDs live in the chart's crds/ folder and are only rendered by template with --include-crds.",
+   "hot": true
+  },
+  {
+   "id": "q75",
+   "chapter": 8,
+   "question": "The CRDs a chart needs already exist in the cluster. Install the chart cleanly with:",
+   "options": [
+    "helm install --skip-crds (or the chart's crds.install=false value)",
+    "helm install --force",
+    "Delete the CRDs first",
+    "helm install --no-hooks"
+   ],
+   "answer": 0,
+   "explanation": "Skipping avoids ownership conflicts with CRDs installed another way.",
+   "hot": true
+  },
+  {
+   "id": "q76",
+   "chapter": 8,
+   "question": "Which command lists every available version of a chart?",
+   "options": [
+    "helm list --versions",
+    "helm search repo argo/argo-cd --versions",
+    "helm show chart",
+    "helm history"
+   ],
+   "answer": 1,
+   "explanation": "helm list and history are about installed releases, not chart versions.",
+   "hot": true
+  },
+  {
+   "id": "q77",
+   "chapter": 8,
+   "question": "Kustomize field that puts every resource in one namespace:",
+   "options": [
+    "namespace:",
+    "metadata.namespace in each file only",
+    "namePrefix",
+    "target"
+   ],
+   "answer": 0,
+   "explanation": "The top-level namespace field overrides it for all resources.",
+   "hot": true
+  },
+  {
+   "id": "q78",
+   "chapter": 11,
+   "question": "Migrating an Ingress with TLS to Gateway API. Where does the TLS Secret go?",
+   "options": [
+    "HTTPRoute.spec.tls",
+    "The Gateway listener's tls.certificateRefs",
+    "GatewayClass parameters",
+    "A Service annotation"
+   ],
+   "answer": 1,
+   "explanation": "TLS terminates at the Gateway listener; the HTTPRoute only routes.",
+   "hot": true
+  },
+  {
+   "id": "q79",
+   "chapter": 11,
+   "question": "An HTTPRoute in 'shop' won't attach to a Gateway in 'infra'. Likely cause?",
+   "options": [
+    "Wrong pathType",
+    "The listener's allowedRoutes only allows its own namespace",
+    "The Service is ClusterIP",
+    "The HTTPRoute lacks a TLS block"
+   ],
+   "answer": 1,
+   "explanation": "allowedRoutes defaults to Same; set from: All or a Selector.",
+   "hot": true
+  },
+  {
+   "id": "q80",
+   "chapter": 11,
+   "question": "Which Gateway API object is usually supplied by whoever installs the controller?",
+   "options": [
+    "HTTPRoute",
+    "GatewayClass",
+    "ReferenceGrant",
+    "Service"
+   ],
+   "answer": 1,
+   "explanation": "GatewayClass names the controller implementation.",
+   "hot": true
+  },
+  {
+   "id": "q81",
+   "chapter": 6,
+   "question": "Two Pods are Pending; one has a PriorityClass with a much higher value. What can happen?",
+   "options": [
+    "Nothing changes",
+    "The higher-priority Pod is scheduled first and may preempt lower-priority Pods",
+    "The lower one is deleted permanently",
+    "Both are OOMKilled"
+   ],
+   "answer": 1,
+   "explanation": "Preemption evicts lower-priority Pods to make room.",
+   "hot": true
+  },
+  {
+   "id": "q82",
+   "chapter": 6,
+   "question": "VPA with updateMode Off:",
+   "options": [
+    "Evicts Pods",
+    "Only publishes recommendations",
+    "Scales replicas",
+    "Disables HPA"
+   ],
+   "answer": 1,
+   "explanation": "Useful to read suggested requests safely.",
+   "hot": true
+  },
+  {
+   "id": "q83",
+   "chapter": 6,
+   "question": "HPA and VPA both acting on CPU for the same Deployment:",
+   "options": [
+    "Recommended",
+    "They work against each other; don't combine them on the same metric",
+    "Required for autoscaling",
+    "VPA turns HPA off automatically"
+   ],
+   "answer": 1,
+   "explanation": "HPA changes replica count from utilisation, VPA changes the requests that utilisation is measured against.",
+   "hot": true
+  },
+  {
+   "id": "q84",
+   "chapter": 3,
+   "question": "After installing cri-dockerd, how does kubeadm use it?",
+   "options": [
+    "--cri-socket unix:///var/run/cri-dockerd.sock",
+    "--runtime docker",
+    "Nothing, it's automatic",
+    "--container-runtime=docker"
+   ],
+   "answer": 0,
+   "explanation": "With more than one runtime socket present, kubeadm must be told which one.",
+   "hot": true
+  },
+  {
+   "id": "q85",
+   "chapter": 3,
+   "question": "Apply new files in /etc/sysctl.d/ without rebooting:",
+   "options": [
+    "sysctl --system",
+    "systemctl restart sysctl",
+    "modprobe sysctl",
+    "Only a reboot works"
+   ],
+   "answer": 0,
+   "explanation": "sysctl --system reloads all configuration files.",
+   "hot": true
+  },
+  {
+   "id": "q86",
+   "chapter": 4,
+   "question": "Cluster built with --pod-network-cidr=10.244.0.0/16; you apply Calico's default custom resources (192.168.0.0/16). Problem?",
+   "options": [
+    "None",
+    "The IP pool CIDR should match the cluster's pod CIDR",
+    "Calico also needs Flannel",
+    "Calico can't run on kubeadm"
+   ],
+   "answer": 1,
+   "explanation": "Edit the ipPools cidr before creating the custom resources.",
+   "hot": true
+  },
+  {
+   "id": "q87",
+   "chapter": 4,
+   "question": "A native sidecar must read the app's log file. Use:",
+   "options": [
+    "hostPath always",
+    "A shared emptyDir mounted in both containers",
+    "A separate PVC per container",
+    "A ConfigMap"
+   ],
+   "answer": 1,
+   "explanation": "emptyDir is shared by all containers in the Pod.",
+   "hot": true
+  },
+  {
+   "id": "q88",
+   "chapter": 14,
+   "question": "Show the schema of a field in a custom resource:",
+   "options": [
+    "kubectl describe crd only",
+    "kubectl explain certificate.spec --api-version=cert-manager.io/v1",
+    "helm show crds",
+    "kubectl get crd -o name"
+   ],
+   "answer": 1,
+   "explanation": "explain works for CRDs that publish an OpenAPI schema.",
+   "hot": true
+  },
+  {
+   "id": "q89",
+   "chapter": 15,
+   "question": "Allow ingress only from namespace 'frontend' without adding labels yourself:",
+   "options": [
+    "podSelector app=frontend",
+    "namespaceSelector matchLabels kubernetes.io/metadata.name: frontend",
+    "ipBlock 0.0.0.0/0",
+    "metadata.namespace: frontend"
+   ],
+   "answer": 1,
+   "explanation": "Every namespace automatically carries that label.",
+   "hot": true
+  },
+  {
+   "id": "q90",
+   "chapter": 9,
+   "question": "A PV is Released after its PVC was deleted. To reuse it:",
+   "options": [
+    "Delete the PV",
+    "Remove spec.claimRef from the PV, then bind a PVC with volumeName",
+    "Change reclaimPolicy to Delete",
+    "Restart kubelet"
+   ],
+   "answer": 1,
+   "explanation": "Removing claimRef makes the PV Available again.",
+   "hot": true
+  },
+  {
+   "id": "q91",
+   "chapter": 13,
+   "question": "New Pods stay Pending with no scheduling events at all. Suspect:",
+   "options": [
+    "kubelet",
+    "kube-scheduler is down",
+    "CoreDNS",
+    "kube-proxy"
+   ],
+   "answer": 1,
+   "explanation": "Events like 'Insufficient cpu' come from the scheduler; silence means it isn't running.",
+   "hot": true
+  },
+  {
+   "id": "q92",
+   "chapter": 13,
+   "question": "Pods can reach Service IPs but not names. First command:",
+   "options": [
+    "kubectl -n kube-system get pods -l k8s-app=kube-dns",
+    "kubectl top nodes",
+    "etcdctl member list",
+    "helm list"
+   ],
+   "answer": 0,
+   "explanation": "Check CoreDNS is running, then its endpoints and Corefile.",
+   "hot": true
+  }
+ ],
+ "papers": [
+  {
+   "id": "A",
+   "title": "Paper A: core admin skills",
+   "description": "etcd, upgrades, RBAC, rollouts, Services, storage, node and control plane faults.",
+   "durationMin": 120,
+   "passPct": 66,
+   "contextTemplate": "kubectl config use-context {context}",
+   "tasks": [
+    {
+     "domain": "CA",
+     "weight": 7,
+     "context": "k8s-c1",
+     "prompt": "Take an etcd snapshot of the cluster to /opt/backup/etcd-snap.db. The etcd endpoint is https://127.0.0.1:2379; certificates are in /etc/kubernetes/pki/etcd. Run it on the control plane node.",
+     "solution": "ssh controlplane\nsudo -i\nETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \\\n  --cacert=/etc/kubernetes/pki/etcd/ca.crt \\\n  --cert=/etc/kubernetes/pki/etcd/server.crt \\\n  --key=/etc/kubernetes/pki/etcd/server.key \\\n  snapshot save /opt/backup/etcd-snap.db\netcdutl snapshot status /opt/backup/etcd-snap.db -w table"
+    },
+    {
+     "domain": "CA",
+     "weight": 6,
+     "context": "k8s-c2",
+     "prompt": "Upgrade the control plane node 'cp1' from v1.34.x to v1.35.0 (kubeadm, kubelet, kubectl). Do not upgrade the workers. The node must be schedulable afterwards.",
+     "solution": "ssh cp1 ; sudo -i\n# point apt at the v1.35 repo (pkgs.k8s.io/core:/stable:/v1.35/deb/) then:\napt-mark unhold kubeadm && apt-get update && apt-get install -y kubeadm=1.35.0-1.1 && apt-mark hold kubeadm\nkubeadm upgrade plan\nkubeadm upgrade apply v1.35.0\nkubectl drain cp1 --ignore-daemonsets\napt-mark unhold kubelet kubectl && apt-get install -y kubelet=1.35.0-1.1 kubectl=1.35.0-1.1 && apt-mark hold kubelet kubectl\nsystemctl daemon-reload && systemctl restart kubelet\nkubectl uncordon cp1\nkubectl get nodes"
+    },
+    {
+     "domain": "CA",
+     "weight": 6,
+     "context": "k8s-c1",
+     "prompt": "In namespace 'ci', create ServiceAccount 'deploy-bot'. Create a Role 'deployer' allowing create, get, list, update on deployments, and bind it to the ServiceAccount. Verify.",
+     "solution": "kubectl create ns ci   # if missing\nkubectl -n ci create sa deploy-bot\nkubectl -n ci create role deployer --verb=create,get,list,update --resource=deployments\nkubectl -n ci create rolebinding deployer-rb --role=deployer --serviceaccount=ci:deploy-bot\nkubectl auth can-i update deployments -n ci --as=system:serviceaccount:ci:deploy-bot   # yes\nkubectl auth can-i delete deployments -n ci --as=system:serviceaccount:ci:deploy-bot   # no"
+    },
+    {
+     "domain": "CA",
+     "weight": 6,
+     "context": "k8s-c1",
+     "prompt": "Using Helm, install chart 'ingress-nginx' from repo https://kubernetes.github.io/ingress-nginx as release 'edge' into a new namespace 'ingress', with controller.replicaCount=2.",
+     "solution": "helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx\nhelm repo update\nhelm install edge ingress-nginx/ingress-nginx -n ingress --create-namespace \\\n  --set controller.replicaCount=2\nhelm list -n ingress\nkubectl -n ingress get deploy"
+    },
+    {
+     "domain": "WS",
+     "weight": 5,
+     "context": "k8s-c1",
+     "prompt": "Deployment 'web' in namespace 'shop' runs nginx:1.27. Update it to nginx:1.28, record the cause 'upgrade to 1.28', confirm the rollout, then roll back to the previous revision.",
+     "solution": "kubectl -n shop set image deploy/web nginx=nginx:1.28\nkubectl -n shop annotate deploy/web kubernetes.io/change-cause='upgrade to 1.28' --overwrite\nkubectl -n shop rollout status deploy/web\nkubectl -n shop rollout history deploy/web\nkubectl -n shop rollout undo deploy/web\nkubectl -n shop get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'"
+    },
+    {
+     "domain": "WS",
+     "weight": 5,
+     "context": "k8s-c1",
+     "prompt": "Create ConfigMap 'app-cfg' (MODE=prod) and Secret 'app-sec' (API_KEY=abc123) in 'default'. Create Pod 'cfg-pod' (busybox:1.36, command sleep 3600) that gets MODE as an env var and mounts app-sec at /etc/secret.",
+     "solution": "kubectl create cm app-cfg --from-literal=MODE=prod\nkubectl create secret generic app-sec --from-literal=API_KEY=abc123\nkubectl run cfg-pod --image=busybox:1.36 --dry-run=client -o yaml -- sleep 3600 > p.yaml\n# edit p.yaml container:\n    env:\n    - name: MODE\n      valueFrom: {configMapKeyRef: {name: app-cfg, key: MODE}}\n    volumeMounts:\n    - {name: sec, mountPath: /etc/secret, readOnly: true}\n  volumes:\n  - name: sec\n    secret: {secretName: app-sec}\nkubectl apply -f p.yaml\nkubectl exec cfg-pod -- sh -c 'echo $MODE; cat /etc/secret/API_KEY'"
+    },
+    {
+     "domain": "WS",
+     "weight": 5,
+     "context": "k8s-c1",
+     "prompt": "Deployment 'api' in 'prod' must scale between 2 and 8 replicas targeting 60% CPU. Its container has no CPU request; set it to 200m first.",
+     "solution": "kubectl -n prod set resources deploy/api --requests=cpu=200m\nkubectl -n prod autoscale deploy api --min=2 --max=8 --cpu-percent=60\nkubectl -n prod get hpa"
+    },
+    {
+     "domain": "SN",
+     "weight": 7,
+     "context": "k8s-c3",
+     "prompt": "In namespace 'data', allow ingress to Pods labelled app=db only from Pods labelled app=api in the same namespace, on TCP 5432. All other ingress to db must be denied.",
+     "solution": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: db-allow-api, namespace: data}\nspec:\n  podSelector: {matchLabels: {app: db}}\n  policyTypes: [Ingress]\n  ingress:\n  - from:\n    - podSelector: {matchLabels: {app: api}}\n    ports:\n    - {protocol: TCP, port: 5432}\n# test: kubectl -n data run t --rm -it --image=busybox:1.36 -l app=api -- nc -zv <db-ip> 5432"
+    },
+    {
+     "domain": "SN",
+     "weight": 7,
+     "context": "k8s-c1",
+     "prompt": "Expose Deployment 'frontend' (container port 8080) in 'default' as Service 'frontend-np' of type NodePort on port 80 with nodePort 30080. Verify it has endpoints.",
+     "solution": "kubectl expose deploy frontend --name=frontend-np --type=NodePort --port=80 --target-port=8080 --dry-run=client -o yaml > svc.yaml\n# add under ports[0]:  nodePort: 30080\nkubectl apply -f svc.yaml\nkubectl get endpointslices -l kubernetes.io/service-name=frontend-np\ncurl http://<node-ip>:30080"
+    },
+    {
+     "domain": "SN",
+     "weight": 6,
+     "context": "k8s-c3",
+     "prompt": "A Gateway 'main-gw' exists in namespace 'infra'. Create HTTPRoute 'shop-route' in 'shop' for host shop.example.com sending /api to Service api:8080 and everything else to Service web:80.",
+     "solution": "apiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata: {name: shop-route, namespace: shop}\nspec:\n  parentRefs:\n  - {name: main-gw, namespace: infra}\n  hostnames: [\"shop.example.com\"]\n  rules:\n  - matches: [{path: {type: PathPrefix, value: /api}}]\n    backendRefs: [{name: api, port: 8080}]\n  - matches: [{path: {type: PathPrefix, value: /}}]\n    backendRefs: [{name: web, port: 80}]\n# the Gateway's listener must allow routes from namespace shop (allowedRoutes)\nkubectl -n shop describe httproute shop-route"
+    },
+    {
+     "domain": "ST",
+     "weight": 5,
+     "context": "k8s-c1",
+     "prompt": "Create PV 'logs-pv' (1Gi, RWO, hostPath /mnt/logs, reclaim Retain, storageClassName manual), a PVC 'logs-pvc' requesting 500Mi that binds to it, and Pod 'logger' (busybox) mounting it at /var/log/app.",
+     "solution": "apiVersion: v1\nkind: PersistentVolume\nmetadata: {name: logs-pv}\nspec:\n  capacity: {storage: 1Gi}\n  accessModes: [ReadWriteOnce]\n  persistentVolumeReclaimPolicy: Retain\n  storageClassName: manual\n  hostPath: {path: /mnt/logs}\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: logs-pvc}\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: manual\n  resources: {requests: {storage: 500Mi}}\n---\napiVersion: v1\nkind: Pod\nmetadata: {name: logger}\nspec:\n  containers:\n  - {name: c, image: busybox:1.36, command: [sleep, \"3600\"], volumeMounts: [{name: v, mountPath: /var/log/app}]}\n  volumes:\n  - {name: v, persistentVolumeClaim: {claimName: logs-pvc}}"
+    },
+    {
+     "domain": "ST",
+     "weight": 5,
+     "context": "k8s-c2",
+     "prompt": "Create StorageClass 'fast' (provisioner rancher.io/local-path) with WaitForFirstConsumer binding and volume expansion allowed, and make it the only default class.",
+     "solution": "apiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: fast\n  annotations: {storageclass.kubernetes.io/is-default-class: \"true\"}\nprovisioner: rancher.io/local-path\nvolumeBindingMode: WaitForFirstConsumer\nallowVolumeExpansion: true\nreclaimPolicy: Delete\n# remove default from the old class:\nkubectl patch sc <old> -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"false\"}}}'\nkubectl get sc"
+    },
+    {
+     "domain": "TS",
+     "weight": 7,
+     "context": "k8s-c2",
+     "prompt": "Node 'worker2' is NotReady. Fix it so it becomes Ready, and make the fix survive a reboot.",
+     "solution": "kubectl describe node worker2        # Conditions / last heartbeat\nssh worker2 ; sudo -i\nsystemctl status kubelet             # often: inactive or failing\njournalctl -u kubelet --no-pager | tail -30\n# typical causes: kubelet stopped/disabled, wrong path in /var/lib/kubelet/config.yaml,\n# bad flag in /etc/systemd/system/kubelet.service.d/10-kubeadm.conf, containerd stopped\nsystemctl daemon-reload\nsystemctl enable --now containerd kubelet\nexit ; kubectl get nodes -w"
+    },
+    {
+     "domain": "TS",
+     "weight": 6,
+     "context": "k8s-c3",
+     "prompt": "kubectl commands time out on cluster k8s-c3. The kube-apiserver static Pod was edited and is failing. Find and fix the problem.",
+     "solution": "ssh cp-c3 ; sudo -i\ncrictl ps -a | grep kube-apiserver\ncrictl logs <id>                      # or: tail /var/log/pods/kube-system_kube-apiserver*/*/*.log\nvi /etc/kubernetes/manifests/kube-apiserver.yaml\n# look for: typo'd flag, wrong cert path, wrong --etcd-servers port (2379), bad YAML indentation\n# save; kubelet recreates the Pod in ~30-60s\nwatch crictl ps                       # then: kubectl get nodes"
+    },
+    {
+     "domain": "TS",
+     "weight": 6,
+     "context": "k8s-c1",
+     "prompt": "Service 'orders' in namespace 'shop' returns connection refused. Pods of Deployment 'orders' are Running. Fix the Service without changing the Deployment.",
+     "solution": "kubectl -n shop get svc orders -o wide\nkubectl -n shop get endpointslices -l kubernetes.io/service-name=orders   # empty?\nkubectl -n shop get pods --show-labels\n# compare selector with labels, and targetPort with containerPort\nkubectl -n shop edit svc orders        # fix selector (e.g. app: orders) and/or targetPort\nkubectl -n shop run t --rm -it --image=busybox:1.36 -- wget -qO- http://orders"
+    },
+    {
+     "domain": "TS",
+     "weight": 6,
+     "context": "k8s-c1",
+     "prompt": "Write the name of the Pod using the most CPU in namespace 'analytics' to /opt/answers/top-pod.txt.",
+     "solution": "kubectl -n analytics top pod --sort-by=cpu --no-headers | head -1 | awk '{print $1}' > /opt/answers/top-pod.txt\ncat /opt/answers/top-pod.txt"
+    },
+    {
+     "domain": "TS",
+     "weight": 5,
+     "context": "k8s-c1",
+     "prompt": "Pod 'billing' in 'finance' has containers 'app' and 'audit'. Save every log line from the 'audit' container containing 'ERROR' to /opt/answers/audit-errors.log.",
+     "solution": "kubectl -n finance logs billing -c audit | grep ERROR > /opt/answers/audit-errors.log\nwc -l /opt/answers/audit-errors.log\n# if the container restarted, also check: kubectl logs billing -c audit --previous"
+    }
+   ]
+  },
+  {
+   "id": "B",
+   "title": "Paper B: post-2025 topics",
+   "description": "Helm, Gateway API, NetworkPolicy, CRDs and operators, runtime and CNI setup, PriorityClass, sidecars, StatefulSets.",
+   "durationMin": 120,
+   "passPct": 66,
+   "contextTemplate": "kubectl config use-context {context}",
+   "tasks": [
+    {
+     "domain": "CA",
+     "weight": 7,
+     "context": "k8s-b1",
+     "prompt": "On node 'node01', install the cri-dockerd package at /root/cri-dockerd.deb and start its service now and at boot. Then set these kernel parameters persistently and apply them: net.bridge.bridge-nf-call-iptables=1, net.ipv4.ip_forward=1.",
+     "solution": "ssh node01 ; sudo -i\ndpkg -i /root/cri-dockerd.deb\nsystemctl enable --now cri-docker.service\nsystemctl status cri-docker --no-pager\nmodprobe br_netfilter\ncat <<EOF > /etc/sysctl.d/k8s.conf\nnet.bridge.bridge-nf-call-iptables = 1\nnet.ipv4.ip_forward = 1\nEOF\nsysctl --system\nsysctl net.ipv4.ip_forward net.bridge.bridge-nf-call-iptables"
+    },
+    {
+     "domain": "CA",
+     "weight": 6,
+     "context": "k8s-b1",
+     "prompt": "Argo CD's CRDs are already installed. Using the argo-helm repo (https://argoproj.github.io/argo-helm), render chart argo-cd at the version your lab specifies into /root/argocd.yaml with CRD installation disabled, then install it as release 'argocd' in namespace 'argocd' the same way.",
+     "solution": "helm repo add argo https://argoproj.github.io/argo-helm && helm repo update\nhelm search repo argo/argo-cd --versions | head\nhelm show values argo/argo-cd --version <ver> | grep -A3 '^crds'\nhelm template argocd argo/argo-cd --version <ver> -n argocd --set crds.install=false > /root/argocd.yaml\nkubectl create ns argocd\nhelm install argocd argo/argo-cd --version <ver> -n argocd --set crds.install=false\n# generic charts without a value for this: helm install ... --skip-crds\nkubectl -n argocd get pods"
+    },
+    {
+     "domain": "CA",
+     "weight": 6,
+     "context": "k8s-b2",
+     "prompt": "cert-manager is installed. Write the names of all cert-manager CRDs to /root/cm-crds.txt, and the documentation of the 'subject' field of a Certificate's spec to /root/cm-subject.txt.",
+     "solution": "kubectl get crd | grep cert-manager | awk '{print $1}' > /root/cm-crds.txt\nkubectl explain certificate.spec.subject --api-version=cert-manager.io/v1 > /root/cm-subject.txt\ncat /root/cm-crds.txt"
+    },
+    {
+     "domain": "CA",
+     "weight": 6,
+     "context": "k8s-b2",
+     "prompt": "This cluster was initialised with --pod-network-cidr=10.244.0.0/16 and has no network plugin, so nodes are NotReady. Install Calico from the manifests in /root/calico so that Pods get addresses and NetworkPolicies are enforced.",
+     "solution": "kubectl create -f /root/calico/tigera-operator.yaml\nvi /root/calico/custom-resources.yaml\n#   spec.calicoNetwork.ipPools[0].cidr: 10.244.0.0/16\nkubectl create -f /root/calico/custom-resources.yaml\nkubectl get pods -n calico-system -w\nkubectl get nodes   # Ready"
+    },
+    {
+     "domain": "WS",
+     "weight": 5,
+     "context": "k8s-b1",
+     "prompt": "Create PriorityClass 'high-priority' whose value is exactly one less than the highest existing user-defined PriorityClass (ignore system-*). Make Deployment 'batch-runner' in namespace 'ops' use it.",
+     "solution": "kubectl get priorityclass --sort-by=.value\nkubectl create priorityclass high-priority --value=<highest-minus-1> --description=\"ops batch\"\nkubectl -n ops patch deploy batch-runner -p '{\"spec\":{\"template\":{\"spec\":{\"priorityClassName\":\"high-priority\"}}}}'\nkubectl -n ops rollout status deploy/batch-runner\nkubectl -n ops get pods -o custom-columns=NAME:.metadata.name,PRIO:.spec.priorityClassName"
+    },
+    {
+     "domain": "WS",
+     "weight": 5,
+     "context": "k8s-b1",
+     "prompt": "Deployment 'legacy-app' in 'web' writes logs to /var/log/app/app.log. Add a native sidecar 'log-tailer' (busybox:1.36) that runs tail -F on that file, sharing it through an emptyDir volume. Don't change the main container's image.",
+     "solution": "kubectl -n web edit deploy legacy-app\n# spec.template.spec:\n  volumes:\n  - name: logs\n    emptyDir: {}\n  initContainers:\n  - name: log-tailer\n    image: busybox:1.36\n    restartPolicy: Always\n    command: [\"sh\",\"-c\",\"tail -F /var/log/app/app.log\"]\n    volumeMounts: [{name: logs, mountPath: /var/log/app}]\n  containers:\n  - name: app            # existing container: add the mount only\n    volumeMounts: [{name: logs, mountPath: /var/log/app}]\nkubectl -n web logs deploy/legacy-app -c log-tailer"
+    },
+    {
+     "domain": "WS",
+     "weight": 5,
+     "context": "k8s-b2",
+     "prompt": "Make Deployment 'checkout' in 'shop' (port 8080) self-healing: readiness probe GET /ready every 5s, liveness probe GET /healthz starting after 10s. Then guarantee at least 2 Pods stay up during node drains.",
+     "solution": "kubectl -n shop edit deploy checkout\n# under the container:\n    readinessProbe:\n      httpGet: {path: /ready, port: 8080}\n      periodSeconds: 5\n    livenessProbe:\n      httpGet: {path: /healthz, port: 8080}\n      initialDelaySeconds: 10\nkubectl -n shop create pdb checkout-pdb --selector=app=checkout --min-available=2\nkubectl -n shop get pdb"
+    },
+    {
+     "domain": "SN",
+     "weight": 7,
+     "context": "k8s-b2",
+     "prompt": "Ingress 'web' in 'shop' serves https://shop.example.com using TLS Secret 'shop-tls' and sends / to Service web:80. Replace it with Gateway API: Gateway 'web-gw' (gatewayClassName nginx) with an HTTPS listener for that host, and HTTPRoute 'web-route' with the same routing. Delete the Ingress once it works.",
+     "solution": "apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata: {name: web-gw, namespace: shop}\nspec:\n  gatewayClassName: nginx\n  listeners:\n  - name: https\n    protocol: HTTPS\n    port: 443\n    hostname: shop.example.com\n    tls:\n      mode: Terminate\n      certificateRefs: [{kind: Secret, name: shop-tls}]\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata: {name: web-route, namespace: shop}\nspec:\n  parentRefs: [{name: web-gw}]\n  hostnames: [\"shop.example.com\"]\n  rules:\n  - matches: [{path: {type: PathPrefix, value: /}}]\n    backendRefs: [{name: web, port: 80}]\n# verify, then remove the old object\nkubectl -n shop get gateway web-gw        # PROGRAMMED True\ncurl -k --resolve shop.example.com:443:<gateway-ip> https://shop.example.com\nkubectl -n shop delete ingress web"
+    },
+    {
+     "domain": "SN",
+     "weight": 7,
+     "context": "k8s-b1",
+     "prompt": "Pods in namespace 'backend' must accept traffic only from Pods in namespace 'frontend', and only on TCP 8080. Write the least-permissive NetworkPolicy that does this.",
+     "solution": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: {name: allow-frontend-8080, namespace: backend}\nspec:\n  podSelector: {}\n  policyTypes: [Ingress]\n  ingress:\n  - from:\n    - namespaceSelector:\n        matchLabels: {kubernetes.io/metadata.name: frontend}\n    ports:\n    - {protocol: TCP, port: 8080}\n# test from frontend (should work) and from default (should time out)\nkubectl -n frontend run t --rm -it --image=busybox:1.36 --restart=Never -- nc -zv -w2 <backend-pod-ip> 8080"
+    },
+    {
+     "domain": "SN",
+     "weight": 6,
+     "context": "k8s-b1",
+     "prompt": "In namespace 'dev', run Pod 'dns-test' (busybox:1.36, sleep 3600). Save the DNS lookup of Service 'api' to /root/svc-dns.txt and of Pod 'api-0' by its Pod DNS name to /root/pod-dns.txt.",
+     "solution": "kubectl -n dev run dns-test --image=busybox:1.36 --restart=Never -- sleep 3600\nkubectl -n dev exec dns-test -- nslookup api.dev.svc.cluster.local > /root/svc-dns.txt\nkubectl -n dev get pod api-0 -o jsonpath='{.status.podIP}'     # e.g. 10.244.1.7\nkubectl -n dev exec dns-test -- nslookup 10-244-1-7.dev.pod.cluster.local > /root/pod-dns.txt"
+    },
+    {
+     "domain": "ST",
+     "weight": 5,
+     "context": "k8s-b2",
+     "prompt": "In namespace 'data', create StatefulSet 'cache' (3 replicas, redis:7, port 6379) with a headless Service 'cache'. Each replica gets its own 256Mi volume from StorageClass 'fast' mounted at /data.",
+     "solution": "apiVersion: v1\nkind: Service\nmetadata: {name: cache, namespace: data}\nspec:\n  clusterIP: None\n  selector: {app: cache}\n  ports: [{port: 6379}]\n---\napiVersion: apps/v1\nkind: StatefulSet\nmetadata: {name: cache, namespace: data}\nspec:\n  serviceName: cache\n  replicas: 3\n  selector: {matchLabels: {app: cache}}\n  template:\n    metadata: {labels: {app: cache}}\n    spec:\n      containers:\n      - name: redis\n        image: redis:7\n        ports: [{containerPort: 6379}]\n        volumeMounts: [{name: data, mountPath: /data}]\n  volumeClaimTemplates:\n  - metadata: {name: data}\n    spec:\n      accessModes: [ReadWriteOnce]\n      storageClassName: fast\n      resources: {requests: {storage: 256Mi}}\nkubectl -n data get pvc     # data-cache-0, -1, -2 Bound"
+    },
+    {
+     "domain": "ST",
+     "weight": 5,
+     "context": "k8s-b2",
+     "prompt": "PVC 'reports-pvc' in 'finance' was deleted by mistake; its PV 'reports-pv' (Retain) still holds the data and shows Released. Recreate the claim bound to that same PV and mount it in Deployment 'reports' at /srv/reports.",
+     "solution": "kubectl get pv reports-pv            # STATUS Released\nkubectl patch pv reports-pv --type=json -p='[{\"op\":\"remove\",\"path\":\"/spec/claimRef\"}]'   # now Available\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: {name: reports-pvc, namespace: finance}\nspec:\n  accessModes: [ReadWriteOnce]          # match the PV\n  storageClassName: <same as the PV>\n  volumeName: reports-pv\n  resources: {requests: {storage: 1Gi}} # <= PV capacity\nkubectl -n finance get pvc reports-pvc    # Bound\nkubectl -n finance edit deploy reports    # add the volume + mount at /srv/reports\nkubectl -n finance exec deploy/reports -- ls /srv/reports"
+    },
+    {
+     "domain": "TS",
+     "weight": 7,
+     "context": "k8s-b1",
+     "prompt": "Pods of Deployment 'reporter' in 'ops' are Pending. They must run on node 'worker1'. Fix the Deployment, not the node: leave the node's labels and taints as they are.",
+     "solution": "kubectl -n ops get pods\nkubectl -n ops describe pod <pending-pod> | tail -8\n#   e.g. \"didn't match Pod's node affinity/selector\" or \"untolerated taint\"\nkubectl get node worker1 --show-labels\nkubectl describe node worker1 | grep -i taints\nkubectl -n ops edit deploy reporter\n#   fix the nodeSelector value to match the label, and/or add:\n#   tolerations: [{key: <key>, operator: Equal, value: <value>, effect: NoSchedule}]\nkubectl -n ops get pods -o wide"
+    },
+    {
+     "domain": "TS",
+     "weight": 6,
+     "context": "k8s-b2",
+     "prompt": "New Pods across the cluster stay Pending and show no scheduling events. Find and fix the cause on the control plane node.",
+     "solution": "kubectl get events -A --sort-by=.lastTimestamp | tail\nkubectl -n kube-system get pods | grep scheduler     # missing or CrashLoopBackOff\nssh controlplane ; sudo -i\ncrictl ps -a | grep scheduler ; crictl logs <id>\nvi /etc/kubernetes/manifests/kube-scheduler.yaml\n#   typical faults: wrong --kubeconfig path, bad image tag, typo in command, bad indentation\nwatch crictl ps                                      # scheduler back; Pending Pods get placed"
+    },
+    {
+     "domain": "TS",
+     "weight": 6,
+     "context": "k8s-b1",
+     "prompt": "Deployment 'notifier' in 'apps' is in CrashLoopBackOff. Write a one-line root cause to /root/notifier-cause.txt and fix it without changing the image.",
+     "solution": "kubectl -n apps get pods\nkubectl -n apps logs deploy/notifier --previous\nkubectl -n apps describe pod -l app=notifier | grep -A6 'Last State'\n#   look for: missing env (wrong ConfigMap key), bad command/args, missing file, OOMKilled\necho \"<what you found>\" > /root/notifier-cause.txt\nkubectl -n apps edit deploy notifier\nkubectl -n apps rollout status deploy/notifier"
+    },
+    {
+     "domain": "TS",
+     "weight": 6,
+     "context": "k8s-b2",
+     "prompt": "Find the Pod with the most container restarts in the whole cluster and write it as namespace/name to /root/most-restarts.txt. If it was OOMKilled, raise its Deployment's memory limit to 256Mi.",
+     "solution": "kubectl get pods -A --sort-by='.status.containerStatuses[0].restartCount' | tail -3\necho \"<namespace>/<pod>\" > /root/most-restarts.txt\nkubectl -n <ns> describe pod <pod> | grep -A3 'Last State'     # Reason: OOMKilled\nkubectl -n <ns> set resources deploy/<deploy> --limits=memory=256Mi\nkubectl -n <ns> rollout status deploy/<deploy>"
+    },
+    {
+     "domain": "TS",
+     "weight": 5,
+     "context": "k8s-b2",
+     "prompt": "Pods can reach Services by IP but not by name. Restore cluster DNS.",
+     "solution": "kubectl -n kube-system get deploy coredns           # replicas 0?\nkubectl -n kube-system get pods -l k8s-app=kube-dns\nkubectl -n kube-system logs -l k8s-app=kube-dns\nkubectl -n kube-system get cm coredns -o yaml       # typo in the Corefile?\nkubectl -n kube-system scale deploy coredns --replicas=2\nkubectl -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns\nkubectl run t --rm -it --image=busybox:1.36 --restart=Never -- nslookup kubernetes.default"
+    }
+   ]
+  }
+ ],
+ "cheats": [
+  {
+   "title": "Speed setup",
+   "lines": [
+    "alias k=kubectl",
+    "export do='--dry-run=client -o yaml'",
+    "export now='--force --grace-period=0'",
+    "k run p --image=nginx $do > p.yaml"
+   ]
+  },
+  {
+   "title": "Generate YAML",
+   "lines": [
+    "k create deploy web --image=nginx --replicas=3 $do",
+    "k expose deploy web --port=80 --target-port=8080 $do",
+    "k create cm c --from-literal=a=b $do",
+    "k create secret generic s --from-literal=p=x $do",
+    "k create job j --image=busybox $do -- date",
+    "k create cronjob cj --image=busybox --schedule='*/5 * * * *' $do -- date",
+    "k create ingress i --class=nginx --rule='h.com/*=svc:80' $do"
+   ]
+  },
+  {
+   "title": "Inspect",
+   "lines": [
+    "k get po -A -o wide --show-labels",
+    "k describe po x | tail -20",
+    "k get events -A --sort-by=.lastTimestamp",
+    "k get po -o jsonpath='{.items[*].spec.nodeName}'",
+    "k explain pod.spec --recursive | less"
+   ]
+  },
+  {
+   "title": "Rollouts",
+   "lines": [
+    "k set image deploy/web nginx=nginx:1.28",
+    "k rollout status|history|undo|pause|resume deploy/web",
+    "k scale deploy/web --replicas=5",
+    "k rollout restart deploy/web"
+   ]
+  },
+  {
+   "title": "RBAC",
+   "lines": [
+    "k create role r --verb=get,list --resource=pods -n ns",
+    "k create rolebinding rb --role=r --user=jane -n ns",
+    "k create clusterrole cr --verb=get --resource=nodes",
+    "k auth can-i list pods --as=jane -n ns"
+   ]
+  },
+  {
+   "title": "Nodes",
+   "lines": [
+    "k cordon|uncordon n1",
+    "k drain n1 --ignore-daemonsets --delete-emptydir-data",
+    "k taint node n1 k=v:NoSchedule[-]",
+    "k label node n1 disk=ssd"
+   ]
+  },
+  {
+   "title": "On the node",
+   "lines": [
+    "systemctl status|restart kubelet",
+    "journalctl -u kubelet -f",
+    "crictl ps -a ; crictl logs ID",
+    "ls /etc/kubernetes/manifests",
+    "cat /var/lib/kubelet/config.yaml"
+   ]
+  },
+  {
+   "title": "Cluster lifecycle",
+   "lines": [
+    "kubeadm token create --print-join-command",
+    "kubeadm upgrade plan|apply vX.Y.Z",
+    "kubeadm upgrade node",
+    "kubeadm certs check-expiration",
+    "etcdctl snapshot save|status (cert flags)"
+   ]
+  },
+  {
+   "title": "Helm / Kustomize",
+   "lines": [
+    "helm repo add|update",
+    "helm install REL CHART -n ns --create-namespace --set k=v",
+    "helm upgrade --install / rollback / uninstall",
+    "helm list -A ; helm get values REL",
+    "k apply -k dir ; k kustomize dir"
+   ]
+  }
+ ],
+ "hotTopics": {
+  "title": "What recent candidates report",
+  "note": "Topic-level signals from public write-ups of the post-February-2025 exam. Not exam content; exams vary.",
+  "items": [
+   {
+    "topic": "Helm",
+    "ableTo": "Install and upgrade with values, pin versions, render to a file, handle chart CRDs",
+    "signal": "Strong",
+    "chapters": "8"
+   },
+   {
+    "topic": "Kustomize",
+    "ableTo": "Build and apply overlays; images, namespace and patches",
+    "signal": "Strong",
+    "chapters": "8"
+   },
+   {
+    "topic": "Gateway API",
+    "ableTo": "Gateway + HTTPRoute, HTTPS listeners, migrate an Ingress",
+    "signal": "Strong",
+    "chapters": "11"
+   },
+   {
+    "topic": "NetworkPolicy",
+    "ableTo": "Least-privilege rules across namespaces and ports",
+    "signal": "Strong",
+    "chapters": "15"
+   },
+   {
+    "topic": "CRDs and operators",
+    "ableTo": "Install an operator, query its CRDs, kubectl explain",
+    "signal": "Reported",
+    "chapters": "14"
+   },
+   {
+    "topic": "Runtime and CNI setup",
+    "ableTo": "Install a runtime package, persistent sysctl, install Calico",
+    "signal": "Reported",
+    "chapters": "3, 4"
+   },
+   {
+    "topic": "Scheduling and scaling",
+    "ableTo": "HPA, VPA concepts, PriorityClass, requests and limits",
+    "signal": "Reported",
+    "chapters": "6, 12"
+   },
+   {
+    "topic": "Stateful and multi-container",
+    "ableTo": "StatefulSets with volumeClaimTemplates, native sidecars",
+    "signal": "Reported",
+    "chapters": "4, 6, 9"
+   },
+   {
+    "topic": "Troubleshooting",
+    "ableTo": "kubelet, static Pods, DNS, CrashLoopBackOff, Pending",
+    "signal": "Always (30%)",
+    "chapters": "13"
+   }
+  ]
+ },
+ "plan": {
+  "setupChapter": 1,
+  "reviewChapter": 17,
+  "briefingAudio": "a00",
+  "hotChapters": [
+   3,
+   4,
+   8,
+   11,
+   14,
+   15
+  ],
+  "labChapters": [
+   3,
+   4,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   15,
+   16
+  ]
+ },
+ "audio": [
+  {
+   "id": "a00",
+   "title": "Exam briefing",
+   "file": "audio/00-exam-briefing.mp3",
+   "durationSec": 137,
+   "kind": "lesson",
+   "domain": "ALL",
+   "chapters": [
+    1,
+    17
+   ],
+   "level": "all",
+   "transcript": "C K A audio lessons. Episode zero. The exam briefing. The Certified Kubernetes Administrator exam is two hours long, and it is entirely hands-on. There are no multiple choice questions. You get a remote desktop with a terminal, several real clusters, and somewhere between fifteen and twenty tasks. Each task has a weight, and you can earn partial credit. You need sixty six percent to pass, and your booking includes one free retake and two sessions on the killer dot S H simulator. The exam has five domains. Troubleshooting is the biggest, at thirty percent. Cluster architecture, installation and configuration is twenty five percent. Services and networking is twenty percent. Workloads and scheduling is fifteen percent. And storage is ten percent. Since February twenty twenty five, the curriculum also expects you to use Helm and Kustomize, to understand custom resource definitions and operators, to know the container runtime, network and storage interfaces, and to route traffic with the Gateway API. Candidates who sat the new exam say these newer topics carried a large share of their questions, so do not skip them. Here is how to work during the exam. First, every task starts with a context switch command. Copy it and run it, every single time. Working in the wrong cluster is the most common way to lose easy marks. Second, read the whole task and note the namespace before you type anything. Third, generate YAML instead of writing it from memory. Use kube control create, or kube control run, with dash dash dry run equals client and dash o yaml, redirect it to a file, edit the file, then apply it. Fourth, if a task is not moving after six or seven minutes, flag it and go on. A half finished high weight task often earns more than a perfect low weight one. Fifth, verify. Use get, describe, and a temporary busy box pod to test connections. The Kubernetes documentation is open during the exam. Practise finding pages quickly with its search box, because you cannot bring bookmarks. In the next episodes we will walk through every domain. Listen, then go and type it in your lab. Passive learning plants the ideas. Your hands have to learn the commands."
+  },
+  {
+   "id": "a01",
+   "title": "Architecture",
+   "file": "audio/01-architecture.mp3",
+   "durationSec": 152,
+   "kind": "lesson",
+   "domain": "CA",
+   "chapters": [
+    2,
+    4
+   ],
+   "level": "all",
+   "transcript": "Episode one. Cluster architecture. A Kubernetes cluster has a control plane and worker nodes. The control plane holds four main parts. The A P I server is the front door. Every request, from kube control, from controllers, from the kubelet, goes through it. It is also the only component that talks to et-see-dee. Et-see-dee is the key value store that holds the desired and current state of the whole cluster. The scheduler watches for new pods that have no node yet, filters and scores the nodes, and writes the chosen node name onto the pod. And the controller manager runs the control loops, such as the deployment, replica set, node and endpoint controllers. In a cloud you also get a cloud controller manager. Each worker runs a kubelet, kube proxy, and a container runtime such as container dee. The kubelet takes pod specs and makes the runtime start containers. Kube proxy programs iptables, I P V S or N F tables rules so that a service's virtual I P reaches its pods. On a cluster built with kube admin, the control plane components run as static pods. Their manifests live in slash etc slash kubernetes slash manifests. The kubelet watches that folder. Edit a file there and the kubelet recreates that pod. Move the file out and the pod disappears. Remember this, because broken static pod manifests are a classic troubleshooting task. The kubelet itself is not a pod. It is a system dee service. You check it with system control status kubelet, and read its logs with journal control dash u kubelet. Now pods. A pod is the smallest unit you deploy. Its containers share one network namespace, so one I P address, and they can share volumes. A tiny pause container holds that namespace. Init containers run to completion before the app starts. A native sidecar is an init container with restart policy set to Always, so it starts first and keeps running beside the app. Networking rules are simple. Every pod gets its own I P, and every pod can reach every other pod without address translation. The network plugin provides that. Kubernetes defines three plug-in interfaces. C R I for the container runtime. C N I for networking. And C S I for storage. Finally, everything is declarative. You describe what you want, controllers keep comparing what you want with what exists, and they act until the two match. That loop is why deleting a pod owned by a deployment simply produces a new one."
+  },
+  {
+   "id": "a02",
+   "title": "Installation upgrades and etcd",
+   "file": "audio/02-installation-upgrades-and-etcd.mp3",
+   "durationSec": 171,
+   "kind": "lesson",
+   "domain": "CA",
+   "chapters": [
+    3,
+    16
+   ],
+   "level": "all",
+   "transcript": "Episode two. Installing, upgrading and backing up a cluster. Before kube admin init, prepare every node. Turn swap off. Install a container runtime, usually container dee, and set its cgroup driver to system dee to match the kubelet. Load the B R netfilter kernel module, and set two kernel parameters: net dot I P v four dot I P forward equals one, and net dot bridge dot bridge N F call iptables equals one. Put them in a file under slash etc slash sysctl dot D, and apply them with sysctl dash dash system so they survive a reboot. Then install kube admin, kubelet and kube control from the package repository. That repository is per minor version, so to move to a new minor version you change the repository line first. On the first control plane node, run kube admin init, usually with dash dash pod network C I D R. Copy admin dot conf from slash etc slash kubernetes into your home folder's dot kube slash config. At this point the nodes are Not Ready, because there is no network plugin yet. Install one, such as Calico or Cilium, and make sure its pod address pool matches the C I D R you gave kube admin. If you use a runtime other than container dee, such as C R I docker dee, tell kube admin which socket to use with dash dash C R I socket. Workers join with the command printed by kube admin token create dash dash print join command. Upgrades happen one minor version at a time. The order on the first control plane node is: upgrade the kube admin package. Run kube admin upgrade plan. Run kube admin upgrade apply with the target version. Drain the node. Upgrade the kubelet and kube control packages. Reload system dee and restart the kubelet. Then uncordon the node. On other nodes, the middle step is kube admin upgrade node instead of upgrade apply. Upgrade the control plane before the workers. Backing up et-see-dee is almost guaranteed practice. Use et-see-dee control snapshot save with a file path. Et-see-dee uses mutual T L S, so you need four flags: the endpoints, usually H T T P S one two seven dot zero dot zero dot one port two three seven nine. The C A cert. The client cert. And the key. On kube admin clusters all three files live in slash etc slash kubernetes slash P K I slash et-see-dee. They are C A dot C R T, server dot C R T and server dot key. Check the snapshot with snapshot status. To restore, run snapshot restore into a new data directory, then edit the et-see-dee static pod manifest so its host path points at that new directory. The kubelet restarts et-see-dee with the restored data."
+  },
+  {
+   "id": "a03",
+   "title": "Security Helm Kustomize CRDs and HA",
+   "file": "audio/03-security-helm-kustomize-crds-and-ha.mp3",
+   "durationSec": 189,
+   "kind": "lesson",
+   "domain": "CA",
+   "chapters": [
+    5,
+    8,
+    14,
+    15,
+    16
+   ],
+   "level": "all",
+   "transcript": "Episode three. Access control, packaging, extensions and high availability. Every request to the A P I server passes three gates in order. Authentication: who are you? Usually a client certificate, a service account token, or O I D C. Authorization: are you allowed? On kube admin clusters the modes are Node and R B A C. And admission control: mutating controllers can change the object, then validating controllers can reject it. R B A C has four objects. A Role grants verbs on resources inside one namespace. A Cluster Role grants them cluster wide, or on cluster scoped things like nodes. A Role Binding grants a role to users, groups or service accounts inside one namespace. A Cluster Role Binding grants it everywhere. A useful trick: a Role Binding can point at a Cluster Role, which reuses that role inside just one namespace. Test everything with kube control auth can I, plus dash dash as, to impersonate a user or a service account. Pod Security Admission replaced pod security policies. You label a namespace with one of three levels, privileged, baseline or restricted, in enforce, audit or warn mode. Inside a pod, the security context sets things like run as non root, allow privilege escalation false, dropped capabilities and a read only root filesystem. Helm packages manifests as charts. A chart has Chart dot yaml, values dot yaml and a templates folder. Add a repo, update it, then helm install a release, with dash n for the namespace and dash dash create namespace if needed. Override values with dash dash set, or dash f and a file. Pin a version with dash dash version. Helm template renders the manifests to the screen without installing anything. If a chart's custom resource definitions already exist, install with dash dash skip C R Ds, or the chart's own value for turning C R D install off. Helm upgrade dash dash install is safe to repeat, and helm rollback goes back a revision. Kustomize needs no templates. A kustomization dot yaml lists resources and transformations: a namespace, a name prefix, labels, image tags, and patches. A base holds shared files and overlays adjust them per environment. Kube control apply dash k on a folder builds and applies it. A custom resource definition adds a new kind to the A P I. Its name must be the plural, a dot, then the group. On its own it only stores data. An operator is a C R D plus a controller that acts on it. Read a custom resource's fields with kube control explain, giving the A P I version. For high availability, run three or five control plane nodes behind a load balancer. Et-see-dee needs a majority, so three members survive one failure and five survive two. Initialise with dash dash control plane endpoint pointing at the load balancer, and dash dash upload certs. Join extra control plane nodes with dash dash control plane and the certificate key."
+  },
+  {
+   "id": "a04",
+   "title": "Workloads and scheduling",
+   "file": "audio/04-workloads-and-scheduling.mp3",
+   "durationSec": 181,
+   "kind": "lesson",
+   "domain": "WS",
+   "chapters": [
+    6,
+    7,
+    12
+   ],
+   "level": "all",
+   "transcript": "Episode four. Workloads and scheduling. Fifteen percent of the exam. A deployment manages replica sets, and replica sets manage pods. Changing the pod template, such as the image, creates a new replica set and a new revision. Scaling does not. The default strategy is rolling update, with max surge and max unavailable both at twenty five percent. The other strategy, recreate, stops every old pod first, which means downtime. Use kube control set image to change an image, rollout status to watch it, rollout history to list revisions, and rollout undo, optionally with dash dash to revision, to roll back. Record why with the kubernetes dot I O slash change cause annotation. Other controllers. A daemon set runs one pod on every matching node, which suits log agents and network plugins. A stateful set gives pods stable names ending in zero, one, two, ordered start up, and one persistent volume claim each through volume claim templates. It needs a headless service. A job runs pods to completion, and a cron job creates jobs on a schedule. Configuration comes from config maps and secrets. Use them as environment variables, through env or env from, or mount them as files. Secrets are only base sixty four encoded unless you turn on encryption at rest. Autoscaling. A horizontal pod autoscaler changes the replica count based on metrics. It needs metrics server and C P U requests on the containers, otherwise it shows unknown. A vertical pod autoscaler is an add-on that recommends or changes requests. Do not let both act on C P U for the same workload. Self healing. Readiness probes decide whether a pod receives traffic. Liveness probes restart a stuck container. A pod disruption budget limits how many pods can be evicted at once during a drain. Scheduling. Requests decide where a pod fits. Limits are enforced while it runs. Go over the C P U limit and you are throttled. Go over the memory limit and you are O O M killed. A limit range sets defaults and minimums per container. A resource quota caps totals for a namespace. To steer pods: node name skips the scheduler completely. Node selector matches node labels. Node affinity has a required form, which is hard, and a preferred form, which is soft. Pod anti-affinity with the topology key kubernetes dot I O slash hostname spreads replicas across nodes. Taints on nodes repel pods. The effects are no schedule, prefer no schedule, and no execute, which also evicts running pods. A toleration lets a pod onto a tainted node but does not force it there. And a priority class gives important pods a higher value, so they schedule first and can preempt lower priority pods. Before maintenance, cordon a node to stop new pods, drain it with dash dash ignore daemon sets and dash dash delete empty dir data, and uncordon it afterwards."
+  },
+  {
+   "id": "a05",
+   "title": "Services and networking",
+   "file": "audio/05-services-and-networking.mp3",
+   "durationSec": 186,
+   "kind": "lesson",
+   "domain": "SN",
+   "chapters": [
+    10,
+    11,
+    15
+   ],
+   "level": "all",
+   "transcript": "Episode five. Services and networking. Twenty percent of the exam. A service gives a stable virtual I P and a D N S name to a changing set of pods, chosen by a label selector. There are four types. Cluster I P, the default, reachable only inside the cluster. Node port, which opens the same port, between thirty thousand and thirty two thousand seven hundred sixty seven, on every node. Load balancer, which asks the cloud for an external load balancer. And external name, which is just a D N S alias. A headless service sets cluster I P to none, so D N S returns the pod addresses directly. Three port fields cause confusion. Port is the service's own port. Target port is the container port traffic is sent to. Node port is the port opened on the nodes. The list of ready pod addresses behind a service lives in endpoint slices. If a service has no endpoints, check two things: does the selector match the pod labels, and are the pods ready? Core D N S runs in the kube system namespace, and its configuration is the core D N S config map. A service is reachable as service name, dot namespace, dot S V C, dot cluster dot local. If pods can reach a service by I P but not by name, check the core D N S pods, their endpoints, and that config map. Network policies are allow lists. Once any policy selects a pod for ingress, all ingress to that pod that is not explicitly allowed is denied. The same goes for egress. A policy that selects pods and has an empty ingress list is a default deny. Inside a from rule, a namespace selector and a pod selector in the same list item mean both must match. Put them in separate items and either one is enough. That difference is a favourite exam trap. To pick a namespace by name, use the automatic label kubernetes dot I O slash metadata dot name. And remember that policies only work if the network plugin enforces them. Calico and Cilium do. Flannel on its own does not. Ingress routes H T T P traffic from outside to services by host and path. It does nothing unless an ingress controller is running, and the ingress class name must match it. Path types are prefix, exact, or implementation specific. T L S uses a secret of type kubernetes dot I O slash T L S. The Gateway A P I is the newer approach and it is now on the exam. It splits roles. A gateway class names the controller, usually installed by the platform team. A gateway defines listeners: ports, protocols, host names and T L S. An H T T P route, owned by the application team, attaches to a gateway through parent refs and lists matches and back end refs. Back end refs can carry weights, which gives you canary releases. To migrate an ingress, move its host and T L S secret onto a gateway listener, and its paths and back ends into an H T T P route. If a route in another namespace will not attach, check the listener's allowed routes setting, which defaults to the same namespace only."
+  },
+  {
+   "id": "a06",
+   "title": "Storage",
+   "file": "audio/06-storage.mp3",
+   "durationSec": 133,
+   "kind": "lesson",
+   "domain": "ST",
+   "chapters": [
+    9
+   ],
+   "level": "all",
+   "transcript": "Episode six. Storage. Ten percent of the exam, and some of the easiest marks. Start with temporary volumes. An empty dir volume lives as long as its pod. It is perfect for sharing files between containers, such as an app and a log sidecar. A host path volume mounts a folder from the node. For data that must outlive pods, there are persistent volumes and persistent volume claims. A persistent volume is a piece of storage, and it is cluster scoped. A claim is a request for storage, and it belongs to a namespace. A claim binds to a volume when the storage class name matches, the access mode matches, and the volume is at least as large as the request. Pods then mount the claim by name. There are four access modes. Read write once means one node can mount it read write. Read only many means many nodes, read only. Read write many means many nodes, read write. And read write once pod restricts it to a single pod. The reclaim policy decides what happens when the claim is deleted. Delete removes the backing storage. Retain keeps it, and the volume shows as Released. To reuse a released volume, remove the claim ref from the volume so it becomes Available, then create a claim that names it with volume name. A storage class enables dynamic provisioning. When a claim asks for that class, a provisioner creates the volume automatically. Two settings matter. Volume binding mode wait for first consumer delays creating and binding the volume until a pod using the claim is scheduled, so the volume lands in the right zone or node. A claim stuck in pending under that mode is normal until a pod uses it. And allow volume expansion lets you grow a claim by editing its storage request. You cannot shrink one. One storage class can be the default. It carries the annotation storage class dot kubernetes dot I O slash is default class equals true. When you set a new default, remember to remove that annotation from the old one. Stateful sets tie this together. Their volume claim templates create one claim per replica, named after the template and the pod, so each replica keeps its own data across restarts."
+  },
+  {
+   "id": "a07",
+   "title": "Troubleshooting playbook",
+   "file": "audio/07-troubleshooting-playbook.mp3",
+   "durationSec": 183,
+   "kind": "lesson",
+   "domain": "TS",
+   "chapters": [
+    13
+   ],
+   "level": "all",
+   "transcript": "Episode seven. The troubleshooting playbook. Thirty percent of the exam, the biggest domain. Work from the top down. Object status, then events, then logs, then the node, then the control plane components. Start with kube control get and describe. The events at the bottom of describe usually tell you the cause. For the whole cluster, list events sorted by last timestamp. Know the common pod states. Pending means the pod has not been scheduled. Look for not enough C P U or memory, a taint with no toleration, a node selector or affinity nothing matches, or a claim that is not bound. If new pods are pending and there are no scheduling events at all, the scheduler itself is probably down. Image pull back off means the image name or tag is wrong, the registry cannot be reached, or an image pull secret is missing. Crash loop back off means the container starts and exits again and again. Read the logs of the previous run with kube control logs dash dash previous, and add dash C for the container name in multi container pods. Common causes are a wrong command or arguments, a missing config map key or file, a failing liveness probe, or O O M killed, which describe shows as the last state reason. If a node is Not Ready, go to the node. Check system control status kubelet and journal control dash u kubelet. Typical faults are a stopped or disabled kubelet, a wrong path in the kubelet config file under slash var slash lib slash kubelet, a stopped container runtime, an expired certificate, or a full disk. Fix it, reload system dee, and enable and start the service so the fix survives a reboot. If kube control itself hangs, the A P I server is probably down. Kube control cannot help you now, so use C R I control on the control plane node. C R I control P S dash A lists containers, including dead ones, and C R I control logs shows why they died. Then fix the manifest in slash etc slash kubernetes slash manifests. Look for a mistyped flag, a wrong certificate path, the wrong et-see-dee port, or broken indentation. The kubelet restarts the pod within a minute. For services, check the endpoints, compare the selector with the pod labels, and compare the target port with the container port. Then test from inside the cluster with a temporary busy box pod using W get or N S lookup. For resource usage, kube control top pods and top nodes need metrics server. Sort with dash dash sort by C P U or memory. If top fails with metrics A P I not available, metrics server is missing or unhealthy. Finally, kube control debug can attach an ephemeral debug container to a running pod, or start a debug pod on a node, which is very handy when the image has no shell. That is the playbook. Status, events, logs, node, components. Practise it on purpose by breaking your own lab cluster, then fixing it under a timer."
+  },
+  {
+   "id": "d08",
+   "title": "Drill: Architecture and installation",
+   "file": "audio/08-drill-architecture-and-installation.mp3",
+   "durationSec": 560,
+   "kind": "drill",
+   "domain": "CA",
+   "chapters": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "level": "all",
+   "transcript": "Spoken flashcard drill: the flashcards for these chapters, each with a 4-second pause before the answer."
+  },
+  {
+   "id": "d08b",
+   "title": "Drill: Security Helm CRDs and HA",
+   "file": "audio/08b-drill-security-helm-crds-and-ha.mp3",
+   "durationSec": 499,
+   "kind": "drill",
+   "domain": "CA",
+   "chapters": [
+    8,
+    14,
+    15,
+    16,
+    17
+   ],
+   "level": "all",
+   "transcript": "Spoken flashcard drill: the flashcards for these chapters, each with a 4-second pause before the answer."
+  },
+  {
+   "id": "d09",
+   "title": "Drill: Workloads and scheduling",
+   "file": "audio/09-drill-workloads-and-scheduling.mp3",
+   "durationSec": 383,
+   "kind": "drill",
+   "domain": "WS",
+   "chapters": [
+    6,
+    7,
+    12
+   ],
+   "level": "all",
+   "transcript": "Spoken flashcard drill: the flashcards for these chapters, each with a 4-second pause before the answer."
+  },
+  {
+   "id": "d10",
+   "title": "Drill: Services and networking",
+   "file": "audio/10-drill-services-and-networking.mp3",
+   "durationSec": 247,
+   "kind": "drill",
+   "domain": "SN",
+   "chapters": [
+    10,
+    11
+   ],
+   "level": "all",
+   "transcript": "Spoken flashcard drill: the flashcards for these chapters, each with a 4-second pause before the answer."
+  },
+  {
+   "id": "d11",
+   "title": "Drill: Storage",
+   "file": "audio/11-drill-storage.mp3",
+   "durationSec": 160,
+   "kind": "drill",
+   "domain": "ST",
+   "chapters": [
+    9
+   ],
+   "level": "all",
+   "transcript": "Spoken flashcard drill: the flashcards for these chapters, each with a 4-second pause before the answer."
+  },
+  {
+   "id": "d12",
+   "title": "Drill: Troubleshooting",
+   "file": "audio/12-drill-troubleshooting.mp3",
+   "durationSec": 176,
+   "kind": "drill",
+   "domain": "TS",
+   "chapters": [
+    13
+   ],
+   "level": "all",
+   "transcript": "Spoken flashcard drill: the flashcards for these chapters, each with a 4-second pause before the answer."
+  }
+ ],
+ "resources": [
+  {
+   "id": "r-lfs258",
+   "title": "Kubernetes Fundamentals (LFS258) course portal",
+   "provider": "Linux Foundation",
+   "type": "course",
+   "url": "https://trainingportal.linuxfoundation.org/learn/course/kubernetes-fundamentals-lfs258",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": false,
+   "level": "all",
+   "notes": "Your main track. Lab PDFs live inside each chapter's Lab Exercises page (sign-in required)."
+  },
+  {
+   "id": "r-cka-page",
+   "title": "CKA exam page: curriculum, version, policies",
+   "provider": "Linux Foundation",
+   "type": "docs",
+   "url": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [
+    17
+   ],
+   "free": true,
+   "level": "all",
+   "notes": "Check the current Kubernetes version and rules before booking."
+  },
+  {
+   "id": "r-curriculum",
+   "title": "CNCF CKA curriculum (open source)",
+   "provider": "CNCF / GitHub",
+   "type": "docs",
+   "url": "https://github.com/cncf/curriculum",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [
+    17
+   ],
+   "free": true,
+   "level": "all",
+   "notes": "The official competency list, as a PDF per version."
+  },
+  {
+   "id": "r-k8sdocs",
+   "title": "Kubernetes documentation: Concepts and Tasks",
+   "provider": "kubernetes.io",
+   "type": "docs",
+   "url": "https://kubernetes.io/docs/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": true,
+   "level": "all",
+   "notes": "The only reference open during the exam. Practise finding pages fast."
+  },
+  {
+   "id": "r-gateway",
+   "title": "Gateway API documentation",
+   "provider": "kubernetes-sigs",
+   "type": "docs",
+   "url": "https://gateway-api.sigs.k8s.io/",
+   "domains": [
+    "SN"
+   ],
+   "chapters": [
+    11
+   ],
+   "free": true,
+   "level": "experienced",
+   "notes": "GatewayClass, Gateway, HTTPRoute, migrating from Ingress."
+  },
+  {
+   "id": "r-helmdocs",
+   "title": "Helm documentation",
+   "provider": "helm.sh",
+   "type": "docs",
+   "url": "https://helm.sh/docs/",
+   "domains": [
+    "CA"
+   ],
+   "chapters": [
+    8
+   ],
+   "free": true,
+   "level": "all",
+   "notes": "Install, upgrade, values, CRD handling."
+  },
+  {
+   "id": "r-piyush",
+   "title": "Tech Tutorials with Piyush: 40-day CKA series",
+   "provider": "YouTube",
+   "type": "video",
+   "url": "https://www.youtube.com/results?search_query=Tech+Tutorials+with+Piyush+40+days+CKA",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [
+    8,
+    11,
+    14,
+    9
+   ],
+   "free": true,
+   "level": "new",
+   "notes": "Days 43-52 cover Helm, Kustomize, Gateway API, CRDs/operators and storage classes."
+  },
+  {
+   "id": "r-varjosh",
+   "title": "Cloud With VarJosh: complete CKA course (~44 h)",
+   "provider": "YouTube",
+   "type": "video",
+   "url": "https://www.youtube.com/results?search_query=Cloud+With+VarJosh+CKA+complete+course",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": true,
+   "level": "new",
+   "notes": "Long-form; check topics against the current curriculum."
+  },
+  {
+   "id": "r-fcc",
+   "title": "freeCodeCamp: CKA exam prep (2026 update, ~2 h)",
+   "provider": "YouTube",
+   "type": "video",
+   "url": "https://www.youtube.com/results?search_query=freeCodeCamp+CKA+certified+kubernetes+administrator+exam+prep",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [
+    17
+   ],
+   "free": true,
+   "level": "experienced",
+   "notes": "Compact overview of the whole exam."
+  },
+  {
+   "id": "r-alta3",
+   "title": "Alta3 Research: CKA practice tasks with solutions",
+   "provider": "YouTube",
+   "type": "video",
+   "url": "https://www.youtube.com/results?search_query=Alta3+Research+CKA+practice",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [
+    17
+   ],
+   "free": true,
+   "level": "experienced",
+   "notes": "Watch tasks solved at exam speed."
+  },
+  {
+   "id": "r-nana",
+   "title": "TechWorld with Nana: Kubernetes course (~3.5 h)",
+   "provider": "YouTube",
+   "type": "video",
+   "url": "https://www.youtube.com/results?search_query=TechWorld+with+Nana+Kubernetes+tutorial+for+beginners",
+   "domains": [
+    "CA",
+    "WS",
+    "SN"
+   ],
+   "chapters": [
+    2,
+    4,
+    10
+   ],
+   "free": true,
+   "level": "new",
+   "notes": "Concepts only; predates Gateway API and kubeadm topics."
+  },
+  {
+   "id": "r-acing",
+   "title": "Acing the CKA Exam, 2nd Ed. Video Edition (9 h)",
+   "provider": "O'Reilly / Manning",
+   "type": "video",
+   "url": "https://www.oreilly.com/videos/-/9781633435308VE/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": false,
+   "level": "experienced",
+   "notes": "Chad Crowell and Rafael Brito, October 2025."
+  },
+  {
+   "id": "r-pluralsight",
+   "title": "Pluralsight CKA learning path",
+   "provider": "Pluralsight",
+   "type": "video",
+   "url": "https://www.pluralsight.com/paths/certified-kubernetes-administrator-cka",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": false,
+   "level": "all",
+   "notes": "Short courses that mirror each exam domain."
+  },
+  {
+   "id": "r-kodekloud",
+   "title": "KodeKloud CKA course + labs",
+   "provider": "KodeKloud",
+   "type": "course",
+   "url": "https://kodekloud.com/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": false,
+   "level": "new",
+   "notes": "Popular paid course with browser labs."
+  },
+  {
+   "id": "r-muschko",
+   "title": "CKA Study Guide, 2nd Edition (Benjamin Muschko)",
+   "provider": "O'Reilly",
+   "type": "book",
+   "url": "https://www.oreilly.com/library/view/certified-kubernetes-administrator/9798341608399/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": false,
+   "level": "all",
+   "notes": "January 2026, covers the 2025 changes. Also sold as an audiobook."
+  },
+  {
+   "id": "r-k8spod",
+   "title": "Kubernetes Podcast from Google",
+   "provider": "kubernetespodcast.com",
+   "type": "podcast",
+   "url": "https://kubernetespodcast.com/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": true,
+   "level": "all",
+   "notes": "Biweekly; release episodes explain version changes."
+  },
+  {
+   "id": "r-unpacked",
+   "title": "Kubernetes Unpacked podcast",
+   "provider": "Podcast",
+   "type": "podcast",
+   "url": "https://www.google.com/search?q=Kubernetes+Unpacked+podcast",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": true,
+   "level": "new",
+   "notes": "Concept-level discussions."
+  },
+  {
+   "id": "r-paradox",
+   "title": "DevOps Paradox podcast",
+   "provider": "devopsparadox.com",
+   "type": "podcast",
+   "url": "https://www.devopsparadox.com/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": true,
+   "level": "expert",
+   "notes": "Broader cloud-native context."
+  },
+  {
+   "id": "r-killersh",
+   "title": "killer.sh exam simulator (2 sessions with your booking)",
+   "provider": "Killer Shell",
+   "type": "lab",
+   "url": "https://killer.sh/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [
+    17
+   ],
+   "free": false,
+   "level": "all",
+   "notes": "Harder than the real exam. Save for the last two weeks."
+  },
+  {
+   "id": "r-killercoda",
+   "title": "Killercoda CKA playground and scenarios",
+   "provider": "Killercoda",
+   "type": "lab",
+   "url": "https://killercoda.com/",
+   "domains": [
+    "ALL"
+   ],
+   "chapters": [],
+   "free": true,
+   "level": "all",
+   "notes": "Free browser clusters for quick practice."
+  },
+  {
+   "id": "r-hardway",
+   "title": "Kubernetes the Hard Way",
+   "provider": "GitHub",
+   "type": "lab",
+   "url": "https://github.com/kelseyhightower/kubernetes-the-hard-way",
+   "domains": [
+    "CA"
+   ],
+   "chapters": [
+    3,
+    4
+   ],
+   "free": true,
+   "level": "expert",
+   "notes": "Build every component by hand to understand them."
+  }
+ ]
+}
