@@ -1,0 +1,131 @@
+// Room pack specification "studyroom/1": validator, normaliser and the plain-text spec used in
+// LLM prompts and docs. Human-readable version: docs/ROOM-SPEC.md. JSON Schema: rooms/room.schema.json.
+export const SPEC = "studyroom/1";
+const ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
+const isStr = v => typeof v === "string" && v.trim().length > 0;
+const isArr = Array.isArray;
+
+export const SPEC_TEXT = `STUDY ROOM PACK SPECIFICATION (studyroom/1)
+A room pack is ONE JSON object describing a study room for one exam, certification or subject.
+
+Top level (required unless marked optional):
+- spec: "studyroom/1"
+- id: lowercase slug, 2-41 chars [a-z0-9-], e.g. "togaf-10"
+- title: short name shown in the app, e.g. "TOGAF 10 Study Room"
+- subtitle (optional): one line, e.g. "Foundation and Practitioner"
+- description (optional): 1-3 sentences
+- language (optional): BCP-47, default "en"
+- theme (optional): { color: "#RRGGBB" }
+- exam (optional but recommended): { name, shortName, provider, format, durationMin, passPct, url, notes }
+- course (optional): { name, url } the course this room follows
+- labels (optional): wording overrides { lab, examples, cheats, cheatsShort, cheatsIntro, papers, papersIntro, hot, hotTag }
+- domains: 2-8 items { id: "A".."Z" or short code, name, weight: number, competencies: [string] }. Weights are % of the exam and should sum to 100.
+- chapters: 4-30 items { n: 1..N in order, title, domains: [domain ids], summary: 2-4 sentences, points: [3-8 key facts], examples: [optional code, commands or worked examples as plain text] }
+- cards: flashcards { id: unique, chapter: n, front: question or term, back: answer, hot?: true for topics newly added or emphasised }
+- questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true }
+- papers (optional): practice exams { id, title, description, durationMin, passPct, contextTemplate?: e.g. "kubectl config use-context {context}", tasks: [{ domain, weight, context?, prompt, solution }] }. Task weights in a paper should sum to 100 and follow the domain weights.
+- cheats (optional): quick-reference sheets { title, lines: [string] }
+- hotTopics (optional): { title, note, items: [{ topic, ableTo, signal, chapters }] }
+- plan (optional): { setupChapter?: n, reviewChapter?: n, briefingAudio?: audio id, hotChapters: [n], labChapters: [n] }
+- audio (optional): [{ id, title, file (relative to the room folder) or url, durationSec, kind: "lesson"|"drill", domain, chapters: [n], transcript }]
+- resources (optional): [{ id, title, provider, type: course|video|book|podcast|docs|lab|pdf, url, domains: [ids or "ALL"], chapters: [n], free: boolean, level: new|experienced|expert|all, notes }]
+- source (optional): { type: "repo"|"generated"|"imported"|"edited", reviewed: boolean, generatedBy?: { provider, model, at } }
+
+Text fields may use \`backticks\` for inline code. Use plain text, not HTML or Markdown headings.
+Content rules: be factually accurate and current; prefer the official syllabus; every chapter needs cards and questions;
+questions need exactly one correct option and plausible distractors; never invent URLs (omit url if unsure);
+never reproduce real exam questions or copyrighted text; write original practice material.`;
+
+// Returns { errors: [...], warnings: [...] }. A pack with errors must not be saved.
+export function validateRoom(p) {
+  const E = [], W = [];
+  const err = m => E.push(m), warn = m => W.push(m);
+  if (!p || typeof p !== "object" || isArr(p)) return { errors: ["The pack must be a JSON object."], warnings: [] };
+  if (p.spec !== SPEC) warn(`spec should be "${SPEC}".`);
+  if (!ID.test(p.id || "")) err(`id must be a lowercase slug like "togaf-10" (got ${JSON.stringify(p.id)}).`);
+  if (!isStr(p.title)) err("title is required.");
+  const structural = E.length;
+  if (!isArr(p.domains) || !p.domains.length) err("domains must be a non-empty list.");
+  if (!isArr(p.chapters) || !p.chapters.length) err("chapters must be a non-empty list.");
+  if (!isArr(p.cards)) err("cards must be a list.");
+  if (!isArr(p.questions)) err("questions must be a list.");
+  if (E.length > structural) return { errors: E, warnings: W };   // can't check further without these lists
+
+  const dom = new Set();
+  p.domains.forEach((d, i) => {
+    if (!isStr(d.id)) err(`domains[${i}].id is required.`); else if (dom.has(d.id)) err(`Duplicate domain id ${d.id}.`); else dom.add(d.id);
+    if (!isStr(d.name)) err(`domains[${i}].name is required.`);
+    if (typeof d.weight !== "number" || d.weight < 0) err(`domains[${i}].weight must be a number ≥ 0.`);
+  });
+  const sum = p.domains.reduce((s, d) => s + (+d.weight || 0), 0);
+  if (Math.abs(sum - 100) > 1) warn(`Domain weights add up to ${sum}, not 100. They will be scaled to 100.`);
+
+  const chs = new Set();
+  p.chapters.forEach((c, i) => {
+    if (!Number.isInteger(c.n) || c.n < 1) err(`chapters[${i}].n must be a whole number ≥ 1.`); else if (chs.has(c.n)) err(`Duplicate chapter number ${c.n}.`); else chs.add(c.n);
+    if (!isStr(c.title)) err(`Chapter ${c.n ?? i}: title is required.`);
+    (c.domains || []).forEach(d => { if (!dom.has(d)) err(`Chapter ${c.n}: unknown domain "${d}".`); });
+    if (!isArr(c.points) || !c.points.length) warn(`Chapter ${c.n}: no key points.`);
+  });
+  const ids = new Set();
+  const uniq = (id, what) => { if (!isStr(id)) err(`${what} needs an id.`); else if (ids.has(id)) err(`Duplicate id ${id}.`); else ids.add(id); };
+  p.cards.forEach((c, i) => {
+    uniq(c.id, `cards[${i}]`);
+    if (!chs.has(c.chapter)) err(`Card ${c.id}: chapter ${c.chapter} does not exist.`);
+    if (!isStr(c.front) || !isStr(c.back)) err(`Card ${c.id}: front and back are required.`);
+  });
+  p.questions.forEach((q, i) => {
+    uniq(q.id, `questions[${i}]`);
+    if (!chs.has(q.chapter)) err(`Question ${q.id}: chapter ${q.chapter} does not exist.`);
+    if (!isStr(q.question)) err(`Question ${q.id}: question text is required.`);
+    if (!isArr(q.options) || q.options.length < 2) err(`Question ${q.id}: needs at least 2 options.`);
+    else {
+      if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= q.options.length) err(`Question ${q.id}: answer must be an option index 0..${q.options.length - 1}.`);
+      if (new Set(q.options.map(o => String(o).trim().toLowerCase())).size !== q.options.length) warn(`Question ${q.id}: has duplicate options.`);
+    }
+    if (!isStr(q.explanation)) warn(`Question ${q.id}: no explanation.`);
+  });
+  for (const n of chs) {
+    if (!p.cards.some(c => c.chapter === n) && !p.questions.some(q => q.chapter === n) && n !== p.plan?.setupChapter) warn(`Chapter ${n} has no flashcards or questions.`);
+  }
+  (p.papers || []).forEach((pp, i) => {
+    if (!isStr(pp.id)) err(`papers[${i}].id is required.`);
+    if (!isArr(pp.tasks) || !pp.tasks.length) { err(`Paper ${pp.id}: needs tasks.`); return; }
+    pp.tasks.forEach((t, j) => {
+      if (!dom.has(t.domain)) err(`Paper ${pp.id} task ${j + 1}: unknown domain "${t.domain}".`);
+      if (!isStr(t.prompt)) err(`Paper ${pp.id} task ${j + 1}: prompt is required.`);
+      if (typeof t.weight !== "number" || t.weight <= 0) err(`Paper ${pp.id} task ${j + 1}: weight must be > 0.`);
+      if (!isStr(t.solution)) warn(`Paper ${pp.id} task ${j + 1}: no model solution.`);
+    });
+    const w = pp.tasks.reduce((s, t) => s + (+t.weight || 0), 0);
+    if (Math.abs(w - 100) > 1) warn(`Paper ${pp.id}: task weights add up to ${w}, not 100. Scores are scaled.`);
+  });
+  for (const k of ["hotChapters", "labChapters"]) (p.plan?.[k] || []).forEach(n => { if (!chs.has(n)) warn(`plan.${k}: chapter ${n} does not exist.`); });
+  (p.resources || []).forEach(r => { if (r.url && !/^https:\/\//.test(r.url)) warn(`Resource "${r.title}": URL should start with https://.`); });
+  (p.audio || []).forEach(a => { if (!a.file && !a.url) warn(`Audio "${a.title}": no file or url.`); });
+  if (p.source?.type === "generated" && !p.source?.reviewed) warn("Generated content has not been reviewed yet: check facts against official sources before relying on it.");
+  return { errors: E, warnings: W };
+}
+
+// Fills defaults and fixes harmless inconsistencies. Call before validateRoom on generated/imported packs.
+export function normalizeRoom(p) {
+  const r = structuredClone(p);
+  r.spec = SPEC;
+  r.id = String(r.id || r.title || "room").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 41) || "room";
+  r.language ||= "en";
+  r.domains = (r.domains || []).map(d => ({ ...d, weight: +d.weight || 0, competencies: d.competencies || [] }));
+  const sum = r.domains.reduce((s, d) => s + d.weight, 0);
+  if (sum > 0 && Math.abs(sum - 100) > 1) r.domains.forEach(d => d.weight = Math.round(d.weight * 1000 / sum) / 10);
+  r.chapters = (r.chapters || []).map((c, i) => ({ n: Number.isInteger(c.n) ? c.n : i + 1, title: c.title, domains: c.domains || [], summary: c.summary || "", points: c.points || [], examples: c.examples || [] }));
+  const seen = new Set();
+  const fixId = (x, prefix, i) => { let id = x.id && !seen.has(x.id) ? String(x.id) : `${prefix}${x.chapter}-${i}`; while (seen.has(id)) id += "x"; seen.add(id); return id; };
+  r.cards = (r.cards || []).map((c, i) => ({ ...c, id: fixId(c, "c", i), chapter: +c.chapter }));
+  r.questions = (r.questions || []).map((q, i) => ({ ...q, id: fixId(q, "q", i), chapter: +q.chapter, answer: typeof q.answer === "string" && /^\d+$/.test(q.answer) ? +q.answer : q.answer }));
+  r.papers = (r.papers || []).map((pp, i) => ({ id: pp.id || String.fromCharCode(65 + i), title: pp.title || `Practice paper ${String.fromCharCode(65 + i)}`, description: pp.description || "", durationMin: pp.durationMin || r.exam?.durationMin || 90, passPct: pp.passPct || r.exam?.passPct || 70, ...(pp.contextTemplate ? { contextTemplate: pp.contextTemplate } : {}), tasks: (pp.tasks || []).map(t => ({ ...t, weight: +t.weight || 1 })) }));
+  r.cheats ||= []; r.audio ||= []; r.resources ||= [];
+  r.plan = { hotChapters: [], labChapters: [], ...(r.plan || {}) };
+  return r;
+}
+
+// Short summary for previews.
+export const roomStats = p => ({ chapters: p.chapters?.length || 0, cards: p.cards?.length || 0, questions: p.questions?.length || 0, tasks: (p.papers || []).reduce((s, x) => s + (x.tasks?.length || 0), 0), audio: p.audio?.length || 0, resources: p.resources?.length || 0 });
