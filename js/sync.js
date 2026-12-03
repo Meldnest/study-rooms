@@ -44,7 +44,13 @@ export const Sync = {
     if (!fb) return;
     const p = new fb.GoogleAuthProvider();
     try { await fb.signInWithPopup(fb.auth, p); }
-    catch (e) { if (/popup/.test(e.code || "")) await fb.signInWithRedirect(fb.auth, p); else emit({ state: "error", message: e.message }); }
+    // No redirect fallback: on GitHub Pages the sign-in domain (firebaseapp.com) is a different site, and browsers that
+    // partition third-party storage (Chrome, Safari, Firefox) drop the redirect result, leaving people signed out.
+    catch (e) {
+      const c = e.code || "";
+      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return;
+      emit({ state: "error", message: c === "auth/popup-blocked" ? "Your browser blocked the Google sign-in window. Allow pop-ups for this site, then press Sign in with Google again." : e.message });
+    }
   },
   async signOut() { if (fb) await fb.signOut(fb.auth); },
   syncNow() { return push(true); },
