@@ -63,3 +63,7 @@ rooms/
 - Card and question **ids are progress keys**: keep them when editing; new items need new ids.
 - Changing a room's `id` creates a different room (learners start over in it).
 - Team rooms: **Edit a room** saves for everyone immediately; *Unpublish* hides a room from members without deleting progress.
+
+## Publishing
+
+From Room Studio you can publish any valid room to the site (Git, reviewed via pull request, public) or to your team (Firestore, private, instant). See [PUBLISHING.md](PUBLISHING.md).

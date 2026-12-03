@@ -83,3 +83,7 @@ Inputs: level (new/experienced/expert), objectives (pass/fundamentals/labs/weak)
 ## Accessibility
 
 Landmarks, skip link, `aria-current` nav, radio-group mode switch, tablist in Room Studio, native audio controls plus labelled skip/speed, read-aloud buttons, `role="timer"` with live announcements, progress bars with values, form labels and error messages with `role="alert"`, 44 px targets, visible focus, reduced motion, light/dark themes; room colours that are too light for white text fall back to the default.
+
+## Publishing pipeline
+
+Site rooms and code ship the same way: Git `main` → `.github/workflows/pipeline.yml` (tests, `scripts/build.mjs` validates rooms, generates `rooms/index.json`, stamps the cache, injects Firebase config) → GitHub Pages. Room Studio's Publishing tab (`js/publisher.js`) writes a room and its audio as one commit through the GitHub Git Data API, as a pull request or directly. A changed `sw.js` per deploy drives the in-app *updated, reload* notice. Details: [PUBLISHING.md](PUBLISHING.md).

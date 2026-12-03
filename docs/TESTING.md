@@ -54,3 +54,12 @@ Checks 26–40 passed in headless Chromium against a stand-in Firebase and a sta
 | 39 | Generated room works | Open it → onboarding → Today/Learn/Listen (Read aloud)/Flashcards/Quiz/Practice papers/Cheat sheet | Wording comes from the room; read-aloud speaks the chapter |
 | 40 | Review flag | Edit → *Mark as reviewed* | "AI-generated, not yet reviewed" badge disappears |
 
+
+## Publishing (41–46)
+
+41. Room Studio → Publishing → *Create a token* opens GitHub with Contents/Pull requests write and Actions read pre-filled.
+42. *Test connection* with a valid token reports write access; with a bad token shows "GitHub refused the token (401)".
+43. Import a valid room → *Publish to site (pull request)* opens a PR with one commit containing `rooms/<id>/room.json` (and any attached MP3s).
+44. The PR shows a passing *build* check; *Merge and deploy* merges it and the room appears on the site within about a minute.
+45. Edit a room → CKA (on the site) shows *Publish changes to site* and *Remove from site* when connected; a removal PR deletes the whole folder.
+46. After a deploy, an open copy of the app shows *Study Rooms was updated. Reload*.

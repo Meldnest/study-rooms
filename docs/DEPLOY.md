@@ -34,7 +34,7 @@ gh run watch            # wait for "Deploy to GitHub Pages"
 
 Or in the browser: create the repo at https://github.com/organizations/<org>/repositories/new, push, then **Settings → Pages → Build and deployment → Source: GitHub Actions**, then push to `main`.
 
-The workflow (`.github/workflows/pages.yml`) runs `npm test`, then uploads the repository root with `actions/upload-pages-artifact@v3` and publishes with `actions/deploy-pages@v4`. Every push to `main` redeploys.
+The workflow (`.github/workflows/pipeline.yml`) runs `npm test`, builds and validates the site with `scripts/build.mjs` into `_site/`, and deploys it with `actions/deploy-pages@v4`. Pull requests are checked but not deployed; every push to `main` redeploys. See [PUBLISHING.md](PUBLISHING.md) for publishing rooms from the app, Firebase repository variables and rollback.
 
 > Using the legacy `gh-pages` branch instead: `git subtree push --prefix . origin gh-pages` is not needed here; keep the Actions source. If you must use a branch, set **Source: Deploy from a branch → main / (root)**. The `.nojekyll` file is already present.
 
