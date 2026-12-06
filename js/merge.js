@@ -4,11 +4,15 @@ const newer = (x, y, f) => (!x ? y : !y ? x : (f(y) || 0) > (f(x) || 0) ? y : x)
 // Every key from either side goes through pick(), so one-sided entries are normalised the same way.
 const byKey = (a = {}, b = {}, pick) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) o[k] = pick(a[k] ?? b[k], b[k] ?? a[k], k); return o; };
 const unionBy = (a = [], b = [], key) => { const m = new Map(); for (const x of [...a, ...b]) if (x && !m.has(key(x))) m.set(key(x), x); return [...m.values()]; };
+// An exam in progress is over once an attempt on that paper is recorded after it started. Without this, the copy
+// still open on another device or in the cloud would reopen an exam the learner has just finished.
+const stillOpen = (m, mocks) => m && !mocks.some(x => x.paper === m.p && x.at >= m.start) ? m : null;
 
 export function mergeState(a, b) {
   if (!a) return b; if (!b) return a;
   const qa = a.quizAt || {}, qb = b.quizAt || {};
   const quiz = { ...a.quiz }, quizAt = { ...qa };
+  const mocks = unionBy(a.mocks, b.mocks, m => m.paper + ":" + m.at).sort((x, y) => x.at - y.at);
   for (const [id, v] of Object.entries(b.quiz || {})) if (!(id in quiz) || (qb[id] || 0) > (qa[id] || 0)) { quiz[id] = v; quizAt[id] = qb[id] || quizAt[id] || 0; }
   return {
     ...a,
@@ -35,8 +39,8 @@ export function mergeState(a, b) {
     timeDev: byKey(a.timeDev, b.timeDev, (x, y) => byKey(x, y, (s, t) => Math.max(s, t))),
     days: { ...(a.days || {}), ...(b.days || {}) },
     reviews: byKey(a.reviews, b.reviews, (x, y) => newer(x, y, r => r.doneAt)),
-    mocks: unionBy(a.mocks, b.mocks, m => m.paper + ":" + m.at).sort((x, y) => x.at - y.at),
-    mock: newer(a.mock, b.mock, m => m.start),
+    mocks,
+    mock: stillOpen(newer(a.mock, b.mock, m => m.start), mocks),
     lastExam: newer(a.lastExam, b.lastExam, x => x.at),
     diag: newer(a.diag, b.diag, d => d.at),
     cheatsSeen: [a.cheatsSeen, b.cheatsSeen].filter(Boolean).sort()[0] || null,
