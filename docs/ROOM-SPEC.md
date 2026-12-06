@@ -26,10 +26,14 @@ A **study room** is one exam or subject. Everything the app needs for a room liv
   "domains":  [{ "id": "ADM", "name": "Architecture Development Method", "weight": 60, "competencies": ["…"] }],
   "chapters": [{ "n": 1, "title": "…", "domains": ["ADM"], "summary": "…", "points": ["…"], "examples": ["…"] }],
   "cards":     [{ "id": "c1-1", "chapter": 1, "front": "…", "back": "…", "hot": true }],
-  "questions": [{ "id": "q1-1", "chapter": 1, "question": "…", "options": ["…","…","…","…"], "answer": 2, "explanation": "…", "hot": false }],
+  "questions": [{ "id": "q1-1", "chapter": 1, "question": "…", "options": ["…","…","…","…"], "answer": 2, "explanation": "…", "hot": false },
+                { "id": "xa-1", "chapter": 3, "domain": "ADM", "form": "A", "question": "…", "options": ["…","…","…","…"], "answer": 0, "explanation": "…" }],
+                                          // form: held back for timed exam form A (never in quizzes); domain: what it is scored under
   "papers": [{ "id": "A", "title": "Practice exam A", "description": "…", "durationMin": 60, "passPct": 60,
                "contextTemplate": "kubectl config use-context {context}",      // optional, hands-on rooms
-               "tasks": [{ "domain": "ADM", "weight": 10, "context": "k8s-c1", "prompt": "…", "solution": "…" }] }],
+               "tasks": [{ "domain": "ADM", "weight": 10, "context": "k8s-c1", "prompt": "…", "solution": "…" }] },
+             { "id": "exam-a", "kind": "mcq", "title": "Timed exam A", "description": "…", "durationMin": 60, "passPct": 60,
+               "form": "A" }],                // or "count": 40 to draw 40 practice questions spread by domain weight
   "cheats": [{ "title": "…", "lines": ["…"] }],
   "hotTopics": { "title": "Emphasised topics", "note": "…", "items": [{ "topic": "…", "ableTo": "…", "signal": "High", "chapters": "2, 5" }] },
   "plan": { "setupChapter": 1, "reviewChapter": 12, "briefingAudio": "a00", "hotChapters": [2, 5], "labChapters": [3, 4] },
@@ -50,6 +54,9 @@ A **study room** is one exam or subject. Everything the app needs for a room liv
 | Chapters reference existing domains | A paper's task weights don't sum to 100 (scores are scaled) |
 | Questions have ≥2 options and `answer` is a valid index | A task has no model solution |
 | Paper tasks have a known domain, a prompt and a weight > 0 | `plan` refers to missing chapters; resource URLs not `https://` |
+| A question's `domain`, if given, exists | Questions held back for a form that no timed exam uses |
+| A paper's `kind` is `tasks` (default) or `mcq` | A `count` exam asks for more questions than the practice bank holds |
+| A timed exam has a `form` with at least one question, or a `count` | |
 | | Generated content not yet reviewed |
 
 ## How the engine uses each part
@@ -59,7 +66,9 @@ A **study room** is one exam or subject. Everything the app needs for a room liv
 | `domains[].weight` | Readiness score, exam-weighted plan ordering, practice-paper spread |
 | `chapters` | Learn screen, read-aloud, plan steps; `setupChapter`/`reviewChapter` are excluded from mastery |
 | `cards`, `questions` | Flashcards (Leitner 1/3/7-day boxes), quizzes, diagnostic, mastery; `hot` builds the emphasised-topics deck and quiz |
-| `papers` | Practice papers with a timer and self-grading; first paper is the mid-plan check, second the final |
+| `papers` | Practice papers with a timer: task papers are self-graded; `kind: "mcq"` papers are timed multiple-choice exams, scored automatically by domain with a full review at the end. The first paper is the plan's mid-point check, the second the final one, so list timed exams first in multiple-choice rooms |
+| `questions[].form` | Holds a question back for that timed exam form: it never appears in quizzes, the diagnostic or mastery, so the exam stays new. Size a form like the real exam and spread it by domain weight |
+| `questions[].domain` | The domain a question is scored under in a timed exam (default: its chapter's first domain) |
 | `plan.hotChapters` | Boosted ×1.3 in the "Pass the exam" ordering |
 | `plan.labChapters` | "Practise hands-on" objective adds a lab step and tick-box |
 | `audio` | Listen screen, resume position, completion → spaced review; `briefingAudio` starts every plan |

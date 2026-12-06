@@ -63,3 +63,12 @@ Checks 26–40 passed in headless Chromium against a stand-in Firebase and a sta
 44. The PR shows a passing *build* check; *Merge and deploy* merges it and the room appears on the site within about a minute.
 45. Edit a room → CKA (on the site) shows *Publish changes to site* and *Remove from site* when connected; a removal PR deletes the whole folder.
 46. After a deploy, an open copy of the app shows *Study Rooms was updated. Reload*.
+
+## Timed multiple-choice exams (47–52)
+
+47. In a room whose papers include `"kind": "mcq"`, Practice papers lists each timed exam with its question count, minutes and pass mark, above any hands-on papers.
+48. Start a timed exam: no feedback while answering; the question map marks answered questions and flagged ones (orange dot); keys A–E or 1–5 choose, ← → move, F flags.
+49. Reload mid-exam: the clock keeps running and your answers and flags are still there.
+50. *Finish and score* asks again and says how many are unanswered; when the clock reaches 0 the exam is scored by itself.
+51. The result shows the score against the pass mark, correct/total by domain, and a review filtered to *Wrong or unanswered*, *Flagged* or *All*, each with the correct answer and explanation. *Retake* draws a new question and option order.
+52. Questions held back for a form (`"form": "A"`) never appear in quizzes, the diagnostic or chapter mastery; the quiz screen says the exam is multiple choice.

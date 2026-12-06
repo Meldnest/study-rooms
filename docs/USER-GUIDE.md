@@ -29,6 +29,8 @@
 
 **Practice papers** (called *Mock exam* in CKA). Each room's papers have their own clock that survives reloads. Reveal the model solution, grade yourself, finish for a weighted score by domain.
 
+**Timed exams** (multiple-choice rooms such as CAPA and CGOA). Sit a full-length exam against the clock with no feedback until you finish: flag questions to revisit, use the question map to jump around, and finish for a score by domain with every question reviewed and explained. The questions in a timed exam are held back from the quizzes, so the exam stays new; *Retake* shuffles the questions and options.
+
 **Review.** Anything you complete returns after 1, 3 and 7 days. Choose **Open** to redo it, then **Remembered** or **Need again**.
 
 **Resources.** Search, filter by type, domain, level and free-only. Add your own links (for example your LFS258 lab PDFs) under *Add your own resource*.
