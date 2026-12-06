@@ -1,5 +1,5 @@
 // Quiz: chapter/domain/hot/diagnostic sets with instant explanations.
-import { CH, QS, DOM } from "../room.js";
+import { CH, QS, DOM, ROOM, PAPER_LIST } from "../room.js";
 import { label } from "../room.js";
 import { Store } from "../store.js";
 import { Review } from "../review.js";
@@ -8,12 +8,20 @@ import { md, esc, shuffle } from "../util.js";
 let QZ = null;
 const inSel = (q, v) => v === "all" || v === "diag" || (v === "hot" ? !!q[5] : v[0] === "d" ? CH.find(x => x.n === q[0]).d.includes(v.slice(1)) : q[0] === +v);
 
+// What to do after quizzing depends on the exam: multiple choice, hands-on, or no exam at all.
+function quizIntro() {
+  const fmt = ROOM?.exam?.format || "", papers = label("papers", "Practice papers");
+  if (PAPER_LIST.some(p => p.kind === "mcq") || /multiple[- ]choice/i.test(fmt)) return `The exam is multiple choice: learn each topic here, then sit a timed exam under ${papers}.`;
+  if (/hands-on|performance|practical|live (terminal|environment)/i.test(fmt)) return `The exam is hands-on: use this to lock in concepts, then work through ${papers}.`;
+  return PAPER_LIST.length ? `Use this to lock in concepts, then work through ${papers}.` : "Use this to lock in concepts.";
+}
+
 export function renderQuiz(el, ctx, params = {}) {
   if (params.src) QZ = null;
   const box = document.createElement("div"); box.className = "quiz"; el.replaceChildren(box);
   const setup = pre => {
     const wrong = QS.filter(q => Store.s.quiz[q.id] === 0).length;
-    box.innerHTML = `<h2>Practice quiz</h2><p class="mut">Instant feedback with the reason. The exam is hands-on: use this to lock in concepts, then do the mock exam.</p>
+    box.innerHTML = `<h2>Practice quiz</h2><p class="mut">Instant feedback with the reason. ${esc(quizIntro())}</p>
      <div class="row"><select data-src aria-label="Question set"><option value="diag">Diagnostic: 20 mixed questions</option><option value="all">All chapters (mixed)</option><option value="hot">${esc(label("hot", "Emphasised topics"))} (${QS.filter(q => q[5]).length})</option>
       ${Object.entries(DOM).map(([k, [n]]) => `<option value="d${k}">Domain: ${esc(n)}</option>`).join("")}${CH.filter(c => QS.some(q => q[0] === c.n)).map(c => `<option value="${c.n}">Ch ${c.n}: ${esc(c.t)}</option>`).join("")}</select>
       <select data-n aria-label="Number of questions"><option>10</option><option>20</option><option value="999">All</option></select><button class="pri" data-start>Start</button>${wrong ? `<button data-wrong>Retry my ${wrong} missed</button>` : ""}</div>

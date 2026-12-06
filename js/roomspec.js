@@ -22,8 +22,10 @@ Top level (required unless marked optional):
 - domains: 2-8 items { id: "A".."Z" or short code, name, weight: number, competencies: [string] }. Weights are % of the exam and should sum to 100.
 - chapters: 4-30 items { n: 1..N in order, title, domains: [domain ids], summary: 2-4 sentences, points: [3-8 key facts], examples: [optional code, commands or worked examples as plain text] }
 - cards: flashcards { id: unique, chapter: n, front: question or term, back: answer, hot?: true for topics newly added or emphasised }
-- questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true }
-- papers (optional): practice exams { id, title, description, durationMin, passPct, contextTemplate?: e.g. "kubectl config use-context {context}", tasks: [{ domain, weight, context?, prompt, solution }] }. Task weights in a paper should sum to 100 and follow the domain weights.
+- questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true, domain?: the domain id it tests (default: its chapter's first domain), form?: e.g. "A" to hold it back for timed exam form A (it then appears only in that exam, never in quizzes) }
+- papers (optional): practice exams of two kinds.
+  Hands-on or written tasks: { id, title, description, durationMin, passPct, contextTemplate?: e.g. "kubectl config use-context {context}", tasks: [{ domain, weight, context?, prompt, solution }] }. Task weights in a paper should sum to 100 and follow the domain weights.
+  Timed multiple choice (scored automatically, feedback only at the end): { id, kind: "mcq", title, description, durationMin, passPct, form: "A" (uses every question with form "A") OR count: 60 (draws that many practice questions, spread by domain weight) }. A form should match the real exam's length and domain weights.
 - cheats (optional): quick-reference sheets { title, lines: [string] }
 - hotTopics (optional): { title, note, items: [{ topic, ableTo, signal, chapters }] }
 - plan (optional): { setupChapter?: n, reviewChapter?: n, briefingAudio?: audio id, hotChapters: [n], labChapters: [n] }
@@ -74,8 +76,12 @@ export function validateRoom(p) {
     if (!chs.has(c.chapter)) err(`Card ${c.id}: chapter ${c.chapter} does not exist.`);
     if (!isStr(c.front) || !isStr(c.back)) err(`Card ${c.id}: front and back are required.`);
   });
+  const mcqForms = new Set((p.papers || []).filter(pp => pp?.kind === "mcq" && pp.form != null).map(pp => String(pp.form)));
+  const heldForms = new Set();
   p.questions.forEach((q, i) => {
     uniq(q.id, `questions[${i}]`);
+    if (q.domain != null && !dom.has(q.domain)) err(`Question ${q.id}: unknown domain "${q.domain}".`);
+    if (q.form != null) { if (!isStr(String(q.form))) err(`Question ${q.id}: form must be a short name like "A".`); else heldForms.add(String(q.form)); }
     if (!chs.has(q.chapter)) err(`Question ${q.id}: chapter ${q.chapter} does not exist.`);
     if (!isStr(q.question)) err(`Question ${q.id}: question text is required.`);
     if (!isArr(q.options) || q.options.length < 2) err(`Question ${q.id}: needs at least 2 options.`);
@@ -88,8 +94,18 @@ export function validateRoom(p) {
   for (const n of chs) {
     if (!p.cards.some(c => c.chapter === n) && !p.questions.some(q => q.chapter === n) && n !== p.plan?.setupChapter) warn(`Chapter ${n} has no flashcards or questions.`);
   }
+  for (const f of heldForms) if (!mcqForms.has(f)) warn(`Questions held back for exam form "${f}" are not used by any timed exam paper.`);
+  const practice = p.questions.filter(q => q.form == null).length;
   (p.papers || []).forEach((pp, i) => {
     if (!isStr(pp.id)) err(`papers[${i}].id is required.`);
+    if (pp.kind != null && pp.kind !== "tasks" && pp.kind !== "mcq") { err(`Paper ${pp.id}: kind must be "tasks" or "mcq".`); return; }
+    if (pp.kind === "mcq") {
+      if (pp.durationMin != null && !(pp.durationMin > 0)) err(`Paper ${pp.id}: durationMin must be more than 0.`);
+      if (pp.form != null) { if (!p.questions.some(q => q.form != null && String(q.form) === String(pp.form))) err(`Paper ${pp.id}: no questions have form "${pp.form}".`); }
+      else if (Number.isInteger(pp.count) && pp.count > 0) { if (pp.count > practice) warn(`Paper ${pp.id}: asks for ${pp.count} questions but the room has ${practice} practice questions, so attempts will be shorter.`); }
+      else err(`Paper ${pp.id}: a timed multiple-choice paper needs a form or a count.`);
+      return;
+    }
     if (!isArr(pp.tasks) || !pp.tasks.length) { err(`Paper ${pp.id}: needs tasks.`); return; }
     pp.tasks.forEach((t, j) => {
       if (!dom.has(t.domain)) err(`Paper ${pp.id} task ${j + 1}: unknown domain "${t.domain}".`);
@@ -120,12 +136,17 @@ export function normalizeRoom(p) {
   const seen = new Set();
   const fixId = (x, prefix, i) => { let id = x.id && !seen.has(x.id) ? String(x.id) : `${prefix}${x.chapter}-${i}`; while (seen.has(id)) id += "x"; seen.add(id); return id; };
   r.cards = (r.cards || []).map((c, i) => ({ ...c, id: fixId(c, "c", i), chapter: +c.chapter }));
-  r.questions = (r.questions || []).map((q, i) => ({ ...q, id: fixId(q, "q", i), chapter: +q.chapter, answer: typeof q.answer === "string" && /^\d+$/.test(q.answer) ? +q.answer : q.answer }));
-  r.papers = (r.papers || []).map((pp, i) => ({ id: pp.id || String.fromCharCode(65 + i), title: pp.title || `Practice paper ${String.fromCharCode(65 + i)}`, description: pp.description || "", durationMin: pp.durationMin || r.exam?.durationMin || 90, passPct: pp.passPct || r.exam?.passPct || 70, ...(pp.contextTemplate ? { contextTemplate: pp.contextTemplate } : {}), tasks: (pp.tasks || []).map(t => ({ ...t, weight: +t.weight || 1 })) }));
+  r.questions = (r.questions || []).map((q, i) => ({ ...q, id: fixId(q, "q", i), chapter: +q.chapter, answer: typeof q.answer === "string" && /^\d+$/.test(q.answer) ? +q.answer : q.answer, ...(q.form != null ? { form: String(q.form) } : {}) }));
+  r.papers = (r.papers || []).map((pp, i) => {
+    const L = String.fromCharCode(65 + i), mcq = pp.kind === "mcq";
+    const base = { id: pp.id || L, title: pp.title || `${mcq ? "Practice exam" : "Practice paper"} ${L}`, description: pp.description || "", durationMin: pp.durationMin || r.exam?.durationMin || 90, passPct: pp.passPct || r.exam?.passPct || 70 };
+    if (mcq) return { ...base, kind: "mcq", ...(pp.form != null ? { form: String(pp.form) } : {}), ...(pp.count != null ? { count: +pp.count } : {}) };
+    return { ...base, ...(pp.contextTemplate ? { contextTemplate: pp.contextTemplate } : {}), tasks: (pp.tasks || []).map(t => ({ ...t, weight: +t.weight || 1 })) };
+  });
   r.cheats ||= []; r.audio ||= []; r.resources ||= [];
   r.plan = { hotChapters: [], labChapters: [], ...(r.plan || {}) };
   return r;
 }
 
 // Short summary for previews.
-export const roomStats = p => ({ chapters: p.chapters?.length || 0, cards: p.cards?.length || 0, questions: p.questions?.length || 0, tasks: (p.papers || []).reduce((s, x) => s + (x.tasks?.length || 0), 0), audio: p.audio?.length || 0, resources: p.resources?.length || 0 });
+export const roomStats = p => ({ chapters: p.chapters?.length || 0, cards: p.cards?.length || 0, questions: p.questions?.length || 0, examQuestions: (p.questions || []).filter(q => q.form != null).length, exams: (p.papers || []).filter(x => x.kind === "mcq").length, tasks: (p.papers || []).reduce((s, x) => s + (x.tasks?.length || 0), 0), audio: p.audio?.length || 0, resources: p.resources?.length || 0 });

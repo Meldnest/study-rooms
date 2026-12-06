@@ -37,6 +37,7 @@ export function mergeState(a, b) {
     reviews: byKey(a.reviews, b.reviews, (x, y) => newer(x, y, r => r.doneAt)),
     mocks: unionBy(a.mocks, b.mocks, m => m.paper + ":" + m.at).sort((x, y) => x.at - y.at),
     mock: newer(a.mock, b.mock, m => m.start),
+    lastExam: newer(a.lastExam, b.lastExam, x => x.at),
     diag: newer(a.diag, b.diag, d => d.at),
     cheatsSeen: [a.cheatsSeen, b.cheatsSeen].filter(Boolean).sort()[0] || null,
     timer: a.timer, offline: a.offline,        // device-only: always keep a's (the local copy)
