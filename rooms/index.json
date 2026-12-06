@@ -6,7 +6,10 @@
    "title": "CKA Study Room",
    "subtitle": "LFS258 Kubernetes Fundamentals → Certified Kubernetes Administrator",
    "exam": "CKA",
-   "color": "#326ce5"
+   "color": "#326ce5",
+   "version": "",
+   "updated": "2026-12-03",
+   "reviewed": true
   }
  ]
 }
