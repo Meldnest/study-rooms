@@ -25,7 +25,7 @@ export function renderStudio(el, ctx, params = {}) {
 function checkHTML(pack, check) {
   const s = roomStats(pack);
   return `<div class="panel"><h3>${esc(pack.title || "Untitled room")} <span class="mut small">id: ${esc(pack.id)}</span></h3>
-   <p class="small">${s.chapters} chapters · ${s.cards} flashcards · ${s.questions} questions · ${s.tasks} practice tasks · ${s.resources} resources · ${s.audio} audio tracks</p>
+   <p class="small">${s.chapters} chapters · ${s.cards} flashcards · ${s.questions} questions${s.examQuestions ? ` (${s.examQuestions} held back for ${s.exams} timed exam${s.exams === 1 ? "" : "s"})` : ""} · ${s.tasks} practice tasks · ${s.resources} resources · ${s.audio} audio tracks</p>
    ${check.errors.length ? `<div class="msg bad"><b>${check.errors.length} problem${check.errors.length > 1 ? "s" : ""} to fix before saving</b><ul>${check.errors.slice(0, 30).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="msg ok"><b>Valid room pack.</b></div>`}
    ${check.warnings.length ? `<details class="msg warn"><summary>${check.warnings.length} warning${check.warnings.length > 1 ? "s" : ""}</summary><ul>${check.warnings.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
    <details><summary>Preview chapters and sample questions</summary><ol class="small">${(pack.chapters || []).map(c => `<li><b>${esc(c.title)}</b> <span class="mut">${(pack.cards || []).filter(k => k.chapter === c.n).length} cards, ${(pack.questions || []).filter(q => q.chapter === c.n).length} questions</span></li>`).join("")}</ol>
