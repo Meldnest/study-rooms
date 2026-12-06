@@ -112,6 +112,9 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 .tasknav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tasknav button{width:46px;justify-content:center;padding:0}
 .tasknav .d1{background:var(--okbg);border-color:var(--ok)}.tasknav .d5{background:light-dark(#fff6df,#2b2410);border-color:var(--warn)}.tasknav .d0{background:var(--badbg);border-color:var(--bad)}
 .tasknav [aria-current]{outline:3px solid var(--blue)}
+.tasknav .ans{background:var(--blue2);border-color:var(--blue)}.tasknav .flg{position:relative}.tasknav .flg::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.opt[aria-checked=true]{border-color:var(--blue);background:var(--blue2);font-weight:600}
+.rv{border-left:5px solid var(--line)}.rv.ok{border-left-color:var(--ok)}.rv.no{border-left-color:var(--bad)}.rv .yours{color:var(--bad)}.rv.ok .yours{color:var(--ok)}
 .cols{columns:2 340px;column-gap:28px}.cols>div{break-inside:avoid;margin-bottom:16px}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}.dl dt{color:var(--mut)}.dl dd{margin:0;font-weight:600}
 /* timer */
