@@ -58,3 +58,23 @@ test("old v2.0 progress upgrades (time → this device, streak → days)", () =>
   Store.replace({ version: 2, time: { "2026-12-03": 400 }, streak: { current: 1, best: 1, last: "2026-12-03" } });
   assert.equal(Store.timeOn("2026-12-03"), 400); assert.equal(Store.s.days["2026-12-03"], 1); assert.ok(!("streak" in Store.s));
 });
+
+// An exam in progress is synced so it can be resumed on another device. Finishing it must not be undone
+// when this device's copy (exam closed) is merged with the cloud's or another device's (exam still open).
+test("finishing an exam retires the copy still open elsewhere", () => {
+  const open = dev({ mock: { p: "exam-a", kind: "mcq", start: 1000, end: 999999, ans: { q1: 2 } } });
+  const done = dev({ mock: null, mocks: [{ paper: "exam-a", kind: "mcq", score: 80, at: 2000 }] });
+  assert.equal(mergeState(done, open).mock, null, "local finish, cloud still open");
+  assert.equal(mergeState(open, done).mock, null, "local still open, other device finished");
+  assert.equal(mergeState(done, open).mocks.length, 1);
+});
+test("a new attempt started after a finished one stays open", () => {
+  const again = dev({ mock: { p: "exam-a", kind: "mcq", start: 3000, end: 999999 }, mocks: [{ paper: "exam-a", score: 80, at: 2000 }] });
+  const old = dev({ mocks: [{ paper: "exam-a", score: 80, at: 2000 }] });
+  assert.equal(mergeState(old, again).mock.start, 3000);
+});
+test("finishing one paper leaves an open attempt on another paper alone", () => {
+  const open = dev({ mock: { p: "A", start: 1000, end: 999999 } });
+  const done = dev({ mocks: [{ paper: "exam-a", score: 80, at: 2000 }] });
+  assert.equal(mergeState(done, open).mock.p, "A");
+});
