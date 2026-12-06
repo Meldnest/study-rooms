@@ -21,6 +21,7 @@ export const blank = () => ({
   reviews: {},              // itemId -> { label, stage, doneAt, due, retired }
   mocks: [],                // { paper, score, at, byDomain, minutes }
   mock: null,               // in-progress mock exam
+  lastExam: null,           // last finished timed multiple-choice exam, for review { p, at, order, ans, flag, minutes }
   diag: null,               // diagnostic quiz { score, of, at }
   cheatsSeen: null,
   // device-only (never synced)
