@@ -5,6 +5,7 @@ import { Review } from "../review.js";
 import { nextItems, sessionPlan, planProgress, isDone } from "../learnwith.js";
 import { domMastery, chMastery, readiness } from "../mastery.js";
 import { esc, pct, mins } from "../util.js";
+import { mountPath } from "./path.js";
 
 const KIND = { lesson: "Read", audio: "Listen", cards: "Recall", quiz: "Quiz", lab: "Lab", mock: "Mock", diag: "Diagnostic", review: "Review", cheats: "Drill" };
 export const itemRow = (it, i) => `<li class="item ${isDone(it) ? "done" : ""}"><span class="k k-${it.kind}">${KIND[it.kind] || it.kind}</span>
@@ -17,6 +18,7 @@ export function renderToday(el, ctx) {
   const prog = planProgress(plan), due = Review.due().length, fresh = prog.done === 0 && !Object.keys(Store.s.audio).length;
   const hero = next[0];
   el.innerHTML = `
+  <div class="nofocus" data-path></div>
   <section class="hero" aria-labelledby="h-start">
    <div><p class="eyebrow">${fresh ? "Start here" : "Recommended next"} · ${esc(levelName(p.level))} path</p>
     <h2 id="h-start">${hero ? esc(hero.title) : "Plan complete. Keep reviewing."}</h2>
@@ -43,6 +45,8 @@ export function renderToday(el, ctx) {
   <h3 class="mt">Chapters → exam domains</h3>
   <div class="scroll"><table><thead><tr><th>Ch</th><th>${esc(ROOM.course?.name ? "Chapter (" + ROOM.course.name + ")" : "Chapter")}</th><th>Domains</th><th class="num">Mastery</th></tr></thead><tbody>
    ${CH.map(c => `<tr><td>${c.n}</td><td><a href="#learn" data-ch="${c.n}">${esc(c.t)}</a>${Store.s.chapters[c.n]?.done ? " ✓" : ""}</td><td>${c.d.filter(d => DOM[d]).map(d => `<span class="tag">${esc(DOM[d][0].split(",")[0].split(" &")[0])}</span>`).join(" ") || '<span class="mut">setup</span>'}</td><td class="num">${isCoreChapter(c.n) && c.d.length ? pct(chMastery(c.n)) : "–"}</td></tr>`).join("")}</tbody></table></div></div>`;
+  // The person's path across rooms (exams, steps, course status); a fault there must never break Today.
+  try { mountPath(el.querySelector("[data-path]"), ctx); } catch (e) { console.warn("Path panel", e); }
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-go],[data-ch],[data-focus],[data-timer]"); if (!b) return;
     if (b.dataset.go) { e.preventDefault(); ctx.open(b.dataset.go); }

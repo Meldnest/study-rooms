@@ -6,7 +6,7 @@
   "description": "Multi-room, invite-only study platform: learnwith paths, audio, flashcards, quizzes, practice papers, spaced review, and AI room generation with your own LLM.",
   "scripts": {
     "start": "node scripts/build.mjs --check && npx --yes serve -l 5173 .",
-    "test": "node --test tests/learnwith.test.js tests/merge.test.js tests/rooms.test.js tests/exam.test.js tests/publisher.test.js",
+    "test": "node --test tests/learnwith.test.js tests/merge.test.js tests/rooms.test.js tests/exam.test.js tests/publisher.test.js tests/path.test.js",
     "deploy:netlify": "npx --yes netlify-cli deploy --prod --dir=.",
     "test:rules": "npx --yes firebase-tools emulators:exec --only firestore --project demo-study-rooms \"node --test tests/rules.emulator.test.js\"",
     "deploy:rules": "npx --yes firebase-tools deploy --only firestore:rules",

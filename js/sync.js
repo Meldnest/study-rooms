@@ -13,6 +13,7 @@ let status = { state: cfg?.firebase?.apiKey ? "loading" : "off", role: cfg?.fire
 const listeners = new Set(), roomListeners = new Set(), memberListeners = new Set();
 const emit = p => { status = { ...status, ...p }; listeners.forEach(f => f(status)); };
 const lower = e => String(e || "").trim().toLowerCase();
+const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 
 export const Sync = {
   rooms: {},          // team rooms: id -> { pack, title, published, updatedAt, updatedBy }
@@ -54,6 +55,28 @@ export const Sync = {
   },
   async signOut() { if (fb) await fb.signOut(fb.auth); },
   syncNow() { return push(true); },
+
+  // Any of the signed-in person's progress documents, read once (the open room's is watched instead).
+  async readProgress(id) {
+    if (!fb || !user) return null;
+    try { const s = await fb.getDoc(fb.doc(fb.db, "users", user.uid, "progress", id)); return s.exists() ? parse(s.data().state) : null; } catch (e) { return null; }
+  },
+  // Their path (js/path.js) lives beside room progress as users/{uid}/progress/_path, under the same rules.
+  readPath() { return this.readProgress("_path"); },
+  watchPath(cb) {
+    if (!fb || !user) { cb(null); return () => {}; }
+    return fb.onSnapshot(fb.doc(fb.db, "users", user.uid, "progress", "_path"), s => cb(s.exists() ? parse(s.data().state) : null), () => cb(null));
+  },
+  // Read, change and write in one transaction, so ticks from two devices (or the plan-doc sync) can't overwrite each other.
+  async updatePath(fn) {
+    if (!fb || !user) throw new Error("Sign in to save your path.");
+    const ref = fb.doc(fb.db, "users", user.uid, "progress", "_path");
+    return fb.runTransaction(fb.db, async tx => {
+      const s = await tx.get(ref), cur = s.exists() ? parse(s.data().state) : null, next = fn(cur);
+      if (next && next !== cur) tx.set(ref, { state: JSON.stringify(next), updatedAt: fb.serverTimestamp(), device: DEVICE, email: user.email });
+      return next || cur;
+    });
+  },
 
   // Progress follows the open room.
   setRoom(id) {
