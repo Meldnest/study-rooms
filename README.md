@@ -28,6 +28,7 @@ Then turn on multi-user: [docs/MULTI-USER.md](docs/MULTI-USER.md).
 | [docs/DEPLOY.md](docs/DEPLOY.md) | GitHub Pages under an organisation, Netlify, local |
 | [docs/PUBLISHING.md](docs/PUBLISHING.md) | Device → Team → Site; publishing rooms from Room Studio; the pipeline; rollback |
 | [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | For learners: rooms, onboarding, timer, modes, audio |
+| [docs/PATH.md](docs/PATH.md) | A personal path across rooms on Today: exam countdowns, steps, course status, plan-doc sync |
 | [docs/TESTING.md](docs/TESTING.md) | Acceptance criteria and checklist |
 | [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md) · [docs/ROADMAP.md](docs/ROADMAP.md) | What was built, in what order; what's next |
 

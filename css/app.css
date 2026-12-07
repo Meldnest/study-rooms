@@ -167,3 +167,14 @@ label.block{margin:10px 0}
 @media(max-width:760px){body:not([data-room]) .shell,body[data-global="1"] .shell{grid-template-columns:minmax(0,1fr)}.roombtn{max-width:150px}.who{display:none}.navsep{display:none}}
 .st-passed{background:var(--okbg)!important;color:var(--ok)}.st-failed,.st-failure,.st-cancelled{background:var(--badbg)!important;color:var(--bad)}.st-running,.st-pending{background:light-dark(#fff3d6,#2b2410)!important}
 #updbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px -10px #0008}#updbar button{min-height:36px}
+/* Your path (Today): exam countdowns, steps by day, course work */
+.path h3{margin:0}.path .exams{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.path .exam{display:grid;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--blue2)}
+.path .exam b{font:600 19px "Space Grotesk",Inter,sans-serif}.path .exam .left{font-weight:600}
+.path .exam[data-phase=checkin],.path .exam[data-phase=live]{border-color:var(--warn);background:light-dark(#fff6df,#2b2410)}.path .exam[data-phase=after]{opacity:.65}
+.path details{border-top:1px solid var(--line);padding:4px 0}.path summary{cursor:pointer;padding:8px 0;min-height:32px}
+.psteps{list-style:none;padding:0;margin:4px 0 10px;display:grid;gap:6px}
+.pstep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.pstep label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pstep input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--ok)}
+.pstep .meta{grid-column:1/-1;padding-left:30px;font-size:13px}.pstep.done{border-color:var(--ok)}.pstep.done label span{color:var(--mut);text-decoration:line-through}
+.path table select{min-height:36px;padding:4px 8px}.warnx{color:var(--warn);font-weight:600}
