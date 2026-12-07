@@ -1,10 +1,11 @@
 // Service worker: precache the app shell (room packs are cached as you open them); serve audio saved with "Save offline" from cache,
 // including HTTP Range requests (needed for seeking in <audio>).
 const SHELL = "sr-shell-v3", AUDIO = "cka-audio-v1";
-const FILES = ["./", "index.html", "css/app.css", "manifest.webmanifest", "icon.svg", "rooms/index.json", "rooms/room.schema.json", "js/components/audio-player.js", "js/components/onboarding.js", "js/components/resource-list.js", "js/components/speech.js", "js/components/timer.js", "js/exam.js", "js/firebase-config.js", "js/generator.js", "js/learnwith.js", "js/llm.js", "js/main.js", "js/mastery.js", "js/merge.js", "js/publisher.js", "js/review.js", "js/room.js", "js/rooms.js", "js/roomspec.js", "js/store.js", "js/sync.js", "js/util.js", "js/views/cards.js", "js/views/cheats.js", "js/views/learn.js", "js/views/listen.js", "js/views/members.js", "js/views/mock.js", "js/views/profile.js", "js/views/quiz.js", "js/views/review.js", "js/views/rooms.js", "js/views/studio.js", "js/views/today.js"];
+const FILES = ["./", "index.html", "css/app.css", "manifest.webmanifest", "icon.svg", "rooms/index.json", "rooms/room.schema.json", "js/components/audio-player.js", "js/components/onboarding.js", "js/components/resource-list.js", "js/components/speech.js", "js/components/timer.js", "js/exam.js", "js/firebase-config.js", "js/generator.js", "js/learnwith.js", "js/llm.js", "js/main.js", "js/mastery.js", "js/merge.js", "js/publisher.js", "js/review.js", "js/room.js", "js/rooms.js", "js/roomspec.js", "js/store.js", "js/sync.js", "js/util.js", "js/views/cards.js", "js/views/cheats.js", "js/views/learn.js", "js/views/listen.js", "js/views/members.js", "js/views/mock.js", "js/views/profile.js", "js/views/quiz.js", "js/views/review.js", "js/views/rooms.js", "js/views/studio.js", "js/views/today.js", "js/views/path.js", "js/path.js", "js/components/voice.js"];
 
-self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("cka-shell") && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Precache from the network, not the browser's HTTP cache (GitHub Pages lets browsers reuse files for 10 minutes).
+self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => /^(cka|sr)-shell/.test(k) && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 
 async function ranged(req, res) {
   const range = req.headers.get("range"); if (!range) return res;
@@ -21,7 +22,8 @@ self.addEventListener("fetch", e => {
       .then(hit => hit ? ranged(e.request, hit) : fetch(e.request)));
     return;
   }
-  // App shell: network first (fresh content), cache fallback (offline).
-  e.respondWith(fetch(e.request).then(res => { const copy = res.clone(); caches.open(SHELL).then(c => c.put(e.request, copy)); return res; })
+  // App shell: network first, revalidated so a new deploy shows at once (cheap 304s); cache fallback (offline).
+  const req = e.request.mode === "navigate" ? e.request : new Request(e.request, { cache: "no-cache" });
+  e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(SHELL).then(c => c.put(e.request, copy)); return res; })
     .catch(() => caches.match(e.request).then(r => r || caches.match("index.html"))));
 });

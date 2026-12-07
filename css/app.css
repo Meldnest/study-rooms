@@ -178,3 +178,9 @@ label.block{margin:10px 0}
 .pstep label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pstep input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--ok)}
 .pstep .meta{grid-column:1/-1;padding-left:30px;font-size:13px}.pstep.done{border-color:var(--ok)}.pstep.done label span{color:var(--mut);text-decoration:line-through}
 .path table select{min-height:36px;padding:4px 8px}.warnx{color:var(--warn);font-weight:600}
+/* Reading voice (Listen) and Read aloud */
+.voicebox .vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 16px;margin:10px 0}
+.voicebox .vgrid>label,.voicebox .vkey>label:first-child{display:grid;gap:4px;font-size:14px;font-weight:600}
+.voicebox .vgrid select,.voicebox .vkey input{width:100%}.voicebox .vkey{align-items:end}.voicebox .vkey>label:first-child{flex:1 1 260px}
+.voicebox [hidden],.speak [hidden]{display:none!important}.speak [data-snote]:empty,.voicebox [data-snote]:empty{display:none}
+.voicebox .inl{white-space:nowrap}
