@@ -170,5 +170,5 @@ async function push(force) {
 
 export function syncLabel(s) {
   return { off: "Saved on this device", loading: "Starting…", signedout: "Signed out", checking: "Checking your invite…", notinvited: "Not invited",
-    ready: "Signed in", syncing: "Syncing…", synced: "Synced across devices", error: "Sync problem: see Profile" }[s.state] || "";
+    ready: "Signed in", syncing: "Syncing…", synced: "Synced across devices", error: "Sync problem: see Account" }[s.state] || "";
 }

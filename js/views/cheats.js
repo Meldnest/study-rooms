@@ -1,3 +1,4 @@
+// Cheat sheet (a tab of Resources): the essentials to know cold, each block with a Copy button.
 import { CHEAT, label } from "../room.js";
 import { Store } from "../store.js";
 import { esc, copyText } from "../util.js";
