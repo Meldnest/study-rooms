@@ -2,10 +2,10 @@
 // with search, type chips, domain, level and free-only filters. Opening one is tracked.
 import { Store } from "../store.js";
 import { DOM } from "../room.js";
-import { esc, relDay } from "../util.js";
+import { esc, relDay, announce } from "../util.js";
 
 const TYPES = { course: "Courses", video: "Videos", book: "Books", podcast: "Podcasts", docs: "Docs", lab: "Labs", notes: "Notes and transcripts", pdf: "PDFs", custom: "Your own" };
-const F = { q: "", types: new Set(), dom: "", free: false, level: "" };
+const F = { room: null, q: "", types: new Set(), dom: "", free: false, level: "" };
 
 export function allResources(catalog) {
   const tr = catalog.audio.map(a => ({ id: "t-" + a.id, title: "Transcript: " + a.title, provider: "This study room", type: "notes", audio: a.id, domains: [a.domain], chapters: a.chapters, free: true, level: "all", notes: a.transcript }));
@@ -21,9 +21,11 @@ const match = r => {
 };
 
 export function renderResources(el, catalog, { preset } = {}) {
+  if (F.room !== Store.roomId) Object.assign(F, { room: Store.roomId, q: "", types: new Set(), dom: "", free: false, level: "" });   // filters belong to one room
   if (preset) Object.assign(F, preset);
-  const list = allResources(catalog);
-  el.innerHTML = `<h2>Resources</h2><p class="mut">Everything outside the app that helps: courses, videos, books, podcasts, docs and labs. Opening a link counts toward your progress.${catalog.resources.some(r => r.url) && catalog.generated ? " Links in AI-generated rooms may be wrong: check them." : ""}</p>
+  let list = allResources(catalog);
+  const repaint = () => { list = allResources(catalog); paint(); };
+  el.innerHTML = `<p class="mut">Everything outside the app that helps: courses, videos, books, podcasts, docs and labs, plus the transcript of every audio track. Opening a link counts toward your progress.${catalog.resources.some(r => r.url) && catalog.generated ? " Links in AI-generated rooms may be wrong: check them." : ""}</p>
   <div class="filters" role="search">
    <label class="inl grow"><span class="sr">Search resources</span><input type="search" placeholder="Search: helm, podcast, gateway…" value="${esc(F.q)}" data-q></label>
    <select data-dom aria-label="Exam domain"><option value="">All domains</option>${Object.entries(DOM).map(([k, [n]]) => `<option value="${k}" ${F.dom === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>
@@ -39,7 +41,7 @@ export function renderResources(el, catalog, { preset } = {}) {
   const paint = () => {
     const shown = list.filter(match);
     const groups = Object.keys(TYPES).map(t => [t, shown.filter(r => r.type === t)]).filter(([, l]) => l.length);
-    out.innerHTML = shown.length ? groups.map(([t, l]) => `<section class="rgroup"><h3>${TYPES[t]} <span class="mut small">${l.length}</span></h3><ul class="rlist">${l.map(item).join("")}</ul></section>`).join("")
+    out.innerHTML = shown.length ? groups.map(([t, l]) => `<section class="rgroup"><h2 class="h3">${TYPES[t]} <span class="mut small">${l.length}</span></h2><ul class="rlist">${l.map(item).join("")}</ul></section>`).join("")
       : `<p class="empty">No resources match. Clear a filter or search for something broader.</p>`;
   };
   const item = r => {
@@ -62,13 +64,13 @@ export function renderResources(el, catalog, { preset } = {}) {
     const b = e.target.closest("[data-type],[data-open],[data-del]"); if (!b) return;
     if (b.dataset.type) { F.types.has(b.dataset.type) ? F.types.delete(b.dataset.type) : F.types.add(b.dataset.type); b.setAttribute("aria-pressed", F.types.has(b.dataset.type)); paint(); }
     if (b.dataset.open) { Store.s.resources[b.dataset.open] = { openedAt: Date.now() }; Store.markActiveDay(); Store.save(); }
-    if (b.dataset.del) { Store.s.custom = Store.s.custom.filter(r => r.id !== b.dataset.del); Store.save(); renderResources(el, catalog); }
+    if (b.dataset.del) { Store.s.custom = Store.s.custom.filter(r => r.id !== b.dataset.del); Store.save(); repaint(); }
   });
   el.addEventListener("toggle", e => { const d = e.target.closest?.("[data-open-d]"); if (d && d.open) { Store.s.resources[d.dataset.openD] = { openedAt: Date.now() }; Store.save(); } }, true);
   el.querySelector("[data-add]").addEventListener("submit", e => {
     e.preventDefault(); const fd = new FormData(e.target);
     Store.s.custom.push({ id: "u-" + Date.now(), title: fd.get("title"), url: fd.get("url") || null, type: fd.get("type"), provider: "Added by you", domains: [fd.get("dom")], free: true, level: "all" });
-    Store.save(); renderResources(el, catalog);
+    Store.save(); e.target.reset(); repaint(); announce("Added to your library.");
   });
   paint();
 }

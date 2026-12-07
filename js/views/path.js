@@ -1,5 +1,6 @@
 // "Your path" on Today: one person's end-to-end plan across rooms, with the time to each exam, steps to tick (by hand, or
 // automatically from evidence in the rooms) and each course's status on the training portal and on this site.
+// It shows a summary (exam countdowns and the next step); "Show every step and course" opens the rest, and stays open.
 // Logic lives in ../path.js. Storage: Firestore when signed in (users/{uid}/progress/_path), this browser otherwise.
 // pathSnapshot, markFromDoc, noteDocSync, setCourse and savePath are what the plan-doc sync calls (docs/PATH.md).
 import { Sync } from "../sync.js";
@@ -91,7 +92,11 @@ export function mountPath(host, ctx) {
     }
   });
   // Not "data-room": <body> carries data-room for the open room, and closest() would match it on every click.
-  host.addEventListener("click", e => { const b = e.target.closest("[data-open-room]"); if (b && host.contains(b)) { e.preventDefault(); ctx.openRoom(b.dataset.openRoom); } });
+  host.addEventListener("click", e => {
+    const b = e.target.closest("[data-open-room]"); if (b && host.contains(b)) { e.preventDefault(); ctx.openRoom(b.dataset.openRoom); }
+    const t = e.target.closest("[data-path-all]");
+    if (t && host.contains(t)) { open.all = !open.all; try { localStorage.setItem(OPEN, JSON.stringify(open)); } catch (err) {} paint(); host.querySelector("[data-path-all]")?.focus(); }
+  });
   host.addEventListener("toggle", e => {
     const d = e.target; if (!d.matches?.("details[data-stage]")) return;
     open[d.dataset.stage] = d.open; try { localStorage.setItem(OPEN, JSON.stringify(open)); } catch (err) {}
@@ -108,17 +113,20 @@ function view(p, ev, data, open) {
       ${s.note ? `<p class="small mut">${esc(s.note)}</p>` : ""}<ol class="psteps">${(s.steps || []).map(x => stepRow(p, x, ev[x.id], tz)).join("")}</ol></details>`;
   }).join("");
   const checked = Math.max(0, ...(p.courses || []).map(c => c.checkedAt || 0));
+  const all = !!open.all;
   return `<section class="panel path" aria-labelledby="h-path">
-   <div class="row between"><h3 id="h-path">Your path <span class="mut small">· ${esc(p.title || "")}</span></h3>
+   <div class="row between"><h2 id="h-path">Your path <span class="mut small">· ${esc(p.title || "")}</span></h2>
     <span class="small mut">${pr.done} of ${pr.total} steps done${p.docUrl ? ` · <a href="${esc(p.docUrl)}" target="_blank" rel="noopener">plan doc</a>` : ""}${p.docSyncedAt ? ` · last synced with the doc ${esc(fmtWhen(p.docSyncedAt, tz))}` : ""}</span></div>
    <div class="bar thin" role="progressbar" aria-label="Path progress" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><i style="width:${pr.ratio * 100}%"></i></div>
    <ul class="exams" aria-label="Time to each exam">${exams}</ul>
-   ${next ? `<p class="small"><b>Next:</b> ${esc(next.title)}${late.length ? ` · <span class="warnx">${late.length} earlier step${late.length > 1 ? "s" : ""} still open</span>` : ""}</p>` : `<p class="small"><b>Every step is done.</b></p>`}
+   ${next ? `<div class="pnext"><h3>Next step${late.length ? ` <span class="warnx">· ${late.length} earlier step${late.length > 1 ? "s" : ""} still open</span>` : ""}</h3><ol class="psteps">${stepRow(p, next, ev[next.id], tz)}</ol></div>` : `<p class="small"><b>Every step is done.</b></p>`}
+   <button class="linkbtn pall" data-path-all aria-expanded="${all}" aria-controls="path-all">${all ? "Hide the full path" : "Show every step and course"}</button>
+   <div id="path-all"${all ? "" : " hidden"}>
    ${stages}
    <details data-stage="courses"${(open.courses ?? true) ? " open" : ""}><summary><b>Course work</b> <span class="small mut">· on the training portal and on this site</span></summary>
     <div class="scroll"><table><thead><tr><th>Course</th><th>Training portal</th><th>This site</th><th>Lab PDFs</th></tr></thead><tbody>${(p.courses || []).map(c => courseRow(p, c, data[c.room], tz)).join("")}</tbody></table></div>
     <p class="small mut">This site can't read the training portal, so set a course's status here when it changes${checked ? `; last set ${esc(fmtWhen(checked, tz))}` : ""}.</p></details>
-  </section>`;
+   </div></section>`;
 }
 
 function stepRow(p, x, e, tz) {

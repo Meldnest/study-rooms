@@ -6,15 +6,16 @@ import { LLM, PROVIDERS } from "../llm.js";
 import { generateRoom, chatbotPrompt, DEFAULT_BRIEF } from "../generator.js";
 import { SPEC_TEXT, validateRoom, normalizeRoom, roomStats } from "../roomspec.js";
 import { esc, copyText } from "../util.js";
+import { pageHead } from "../components/page.js";
 import { Publisher, tokenUrl } from "../publisher.js";
 
 let tab = "generate", brief = { ...DEFAULT_BRIEF }, result = null, running = null, logLines = [], editId = null;
 
 export function renderStudio(el, ctx, params = {}) {
   if (params.edit) { tab = "edit"; editId = params.edit; }
-  if (Sync.configured && !Sync.isAdmin) { el.innerHTML = `<h2>Room Studio</h2><p class="empty">Only admins can create and edit rooms.</p>`; return; }
+  if (Sync.configured && !Sync.isAdmin) { el.innerHTML = `${pageHead({ title: "Room Studio", eyebrow: "Manage" })}<p class="empty">Only admins can create and edit rooms. <a href="#rooms">See all rooms</a></p>`; return; }
   const tabs = [["generate", "Generate with AI"], ["import", "Import JSON"], ["edit", "Edit a room"], ["publish", "Publishing"], ["spec", "Specification"]];
-  el.innerHTML = `<h2>Room Studio</h2><p class="mut">Add a study room for any exam or subject. Every room follows one specification, so the app's paths, flashcards, quizzes, practice papers and reviews work the same way in all of them.</p>
+  el.innerHTML = `${pageHead({ title: "Room Studio", eyebrow: "Manage", lead: "Add a study room for any exam or subject. Every room follows one specification, so plans, flashcards, quizzes, practice exams and reviews work the same way in all of them." })}
    <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}">${t}</button>`).join("")}</div><div data-pane></div>`;
   const pane = el.querySelector("[data-pane]");
   el.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; renderStudio(el, ctx); } });
@@ -24,7 +25,7 @@ export function renderStudio(el, ctx, params = {}) {
 // ---------- shared: check + save ----------
 function checkHTML(pack, check) {
   const s = roomStats(pack);
-  return `<div class="panel"><h3>${esc(pack.title || "Untitled room")} <span class="mut small">id: ${esc(pack.id)}</span></h3>
+  return `<div class="panel"><h2>${esc(pack.title || "Untitled room")} <span class="mut small">id: ${esc(pack.id)}</span></h2>
    <p class="small">${s.chapters} chapters · ${s.cards} flashcards · ${s.questions} questions${s.examQuestions ? ` (${s.examQuestions} held back for ${s.exams} timed exam${s.exams === 1 ? "" : "s"})` : ""} · ${s.tasks} practice tasks · ${s.resources} resources · ${s.audio} audio tracks</p>
    ${check.errors.length ? `<div class="msg bad"><b>${check.errors.length} problem${check.errors.length > 1 ? "s" : ""} to fix before saving</b><ul>${check.errors.slice(0, 30).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : `<div class="msg ok"><b>Valid room pack.</b></div>`}
    ${check.warnings.length ? `<details class="msg warn"><summary>${check.warnings.length} warning${check.warnings.length > 1 ? "s" : ""}</summary><ul>${check.warnings.slice(0, 40).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
@@ -89,7 +90,7 @@ function download(pack) {
 // ---------- generate ----------
 function paneGenerate(el, ctx) {
   const s = LLM.settings, P = PROVIDERS[s.provider];
-  el.innerHTML = `<section class="panel" aria-labelledby="g1"><h3 id="g1">1. Connect your AI provider</h3>
+  el.innerHTML = `<section class="panel" aria-labelledby="g1"><h2 id="g1">1. Connect your AI provider</h2>
    <p class="mut small">Your key or account is used straight from this browser to the provider; it never goes to the study-room site or to other members, and is kept only on this device. Generating a 10-chapter room usually takes 5–15 requests; the provider bills your account.</p>
    <div class="form2">
     <label>Provider<select data-k="provider">${Object.entries(PROVIDERS).map(([k, p]) => `<option value="${k}" ${k === s.provider ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
@@ -101,7 +102,7 @@ function paneGenerate(el, ctx) {
     <label class="inl small"><input type="checkbox" data-k="remember" ${s.remember ? "checked" : ""}> Remember on this device</label><button class="linkbtn" data-forget>Forget keys</button></div>
    <p class="small" data-conn role="status"></p></section>
 
-  <section class="panel" aria-labelledby="g2"><h3 id="g2">2. Describe the room</h3>
+  <section class="panel" aria-labelledby="g2"><h2 id="g2">2. Describe the room</h2>
    <div class="form2">
     <label>Exam or subject<input data-b="examName" value="${esc(brief.examName)}" placeholder="e.g. TOGAF 10 Foundation" required></label>
     <label>Provider / awarding body<input data-b="examProvider" value="${esc(brief.examProvider)}" placeholder="e.g. The Open Group"></label>
@@ -148,7 +149,7 @@ let progress = null;
 function paintProgress(el) {
   const box = el.querySelector("[data-prog]"); if (!box) return;
   if (!progress && !logLines.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="panel"><h3>Generating</h3>${progress ? `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.done}"><i style="width:${progress.done / progress.total * 100}%"></i></div><p class="small">${esc(progress.message)}</p>` : ""}
+  box.innerHTML = `<div class="panel"><h2>Generating</h2>${progress ? `<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.done}"><i style="width:${progress.done / progress.total * 100}%"></i></div><p class="small">${esc(progress.message)}</p>` : ""}
    ${logLines.length ? `<details><summary class="small mut">Log (${logLines.length})</summary><ul class="small mut">${logLines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></details>` : ""}</div>`;
 }
 async function generate(el, ctx) {
@@ -173,7 +174,7 @@ function showResult(el, ctx) {
 
 // ---------- import ----------
 function paneImport(el, ctx) {
-  el.innerHTML = `<section class="panel"><h3>Import a room pack</h3><p class="mut small">Paste JSON from a chatbot or a colleague, or choose a <code>.room.json</code> file. It's checked against the specification before you can save it.</p>
+  el.innerHTML = `<section class="panel"><h2>Import a room pack</h2><p class="mut small">Paste JSON from a chatbot or a colleague, or choose a <code>.room.json</code> file. It's checked against the specification before you can save it.</p>
    <label class="btn">Choose file<input type="file" accept=".json,application/json" data-file hidden></label>
    <label class="block">Room JSON<textarea data-json rows="12" spellcheck="false" placeholder='{ "spec": "studyroom/1", "id": "…", … }'></textarea></label>
    <button class="pri" data-check>Check</button></section><section data-res></section>`;
@@ -234,7 +235,7 @@ function paneEdit(el, ctx) {
 
 // ---------- spec ----------
 function paneSpec(el) {
-  el.innerHTML = `<section class="panel"><h3>Room pack specification</h3><p class="mut small">Every room, however it was made, is one JSON file in this format. The same text is given to the AI when it generates a room. Full reference: <code>docs/ROOM-SPEC.md</code>; machine-readable: <a href="rooms/room.schema.json" target="_blank" rel="noopener">room.schema.json</a>; worked example: <a href="rooms/cka/room.json" target="_blank" rel="noopener">the CKA room</a>.</p>
+  el.innerHTML = `<section class="panel"><h2>Room pack specification</h2><p class="mut small">Every room, however it was made, is one JSON file in this format. The same text is given to the AI when it generates a room. Full reference: <code>docs/ROOM-SPEC.md</code>; machine-readable: <a href="rooms/room.schema.json" target="_blank" rel="noopener">room.schema.json</a>; worked example: <a href="rooms/cka/room.json" target="_blank" rel="noopener">the CKA room</a>.</p>
    <pre><button class="copy">Copy</button><code>${esc(SPEC_TEXT)}</code></pre></section>`;
   el.addEventListener("click", e => { const b = e.target.closest(".copy"); if (b) copyText(b, b.parentElement.querySelector("code").textContent); });
 }
@@ -242,12 +243,12 @@ function paneSpec(el) {
 // ---------- publishing ----------
 function panePublish(el, ctx) {
   const s = Publisher.settings;
-  el.innerHTML = `<section class="panel"><h3>How publishing works</h3>
+  el.innerHTML = `<section class="panel"><h2>How publishing works</h2>
    <ol class="small"><li><b>This device</b>: drafts only you can see.</li>
     <li><b>Team</b> (needs multi-user): instant, private to invited members, no review step.</li>
     <li><b>Site</b>: committed to the Git repository, checked by the pipeline (tests + room validation), deployed to everyone in about a minute. Versioned, reviewable, reversible. The repository is public, so use Team for confidential rooms.</li></ol>
    <p class="small mut">Pull request mode (recommended) lets you or a colleague check a room on GitHub before it goes live; Direct mode publishes immediately. Code changes follow the same path: push or merge to <code>main</code> and the pipeline deploys.</p></section>
-  <section class="panel"><h3>Connect GitHub</h3>
+  <section class="panel"><h2>Connect GitHub</h2>
    <p class="small mut">Needs a fine-grained token with Contents and Pull requests: Read and write (and Actions: Read for status) on this one repository. It stays on this device and is sent only to GitHub. <a href="${esc(tokenUrl(s.repo))}" target="_blank" rel="noopener">Create a token with those settings</a>, choose <i>Only select repositories</i> → the site repo, then paste it here.</p>
    <div class="form2"><label>Repository<input data-p="repo" value="${esc(s.repo)}" placeholder="Meldnest/study-rooms"></label>
     <label>Branch<input data-p="branch" value="${esc(s.branch)}"></label>
@@ -255,7 +256,7 @@ function panePublish(el, ctx) {
    <fieldset class="row small"><legend class="sr">Publish mode</legend><label class="inl"><input type="radio" name="pmode" value="pr" ${s.mode !== "direct" ? "checked" : ""}> Pull request (review first)</label><label class="inl"><input type="radio" name="pmode" value="direct" ${s.mode === "direct" ? "checked" : ""}> Direct to ${esc(s.branch)}</label>
     <label class="inl"><input type="checkbox" data-p="remember" ${s.remember ? "checked" : ""}> Remember on this device</label></fieldset>
    <div class="row"><button class="pri" data-ptest>Test connection</button><button class="linkbtn" data-pforget>Forget token</button></div><p class="small" data-pmsg role="status"></p></section>
-  <section class="panel" aria-live="polite"><h3>Status</h3><div data-pstatus><p class="mut small">${Publisher.connected ? "Loading…" : "Connect GitHub to see pull requests and deploys."}</p></div></section>`;
+  <section class="panel" aria-live="polite"><h2>Status</h2><div data-pstatus><p class="mut small">${Publisher.connected ? "Loading…" : "Connect GitHub to see pull requests and deploys."}</p></div></section>`;
   const msg = el.querySelector("[data-pmsg]"), box = el.querySelector("[data-pstatus]");
   const loadStatus = async () => {
     if (!Publisher.connected) return;

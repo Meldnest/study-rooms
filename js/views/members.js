@@ -1,16 +1,17 @@
 // Members (admins): invite-only access. Add an email, choose a role, share the link.
 import { Sync } from "../sync.js";
 import { esc, copyText } from "../util.js";
+import { pageHead } from "../components/page.js";
 
 export function renderMembers(el) {
-  if (!Sync.configured) { el.innerHTML = `<h2>Members</h2><p class="empty">Multi-user is off: the app is running for one person on this device. Follow docs/MULTI-USER.md to set up Firebase, then invite people here.</p>`; return; }
-  if (!Sync.isAdmin) { el.innerHTML = `<h2>Members</h2><p class="empty">Only admins can manage members.</p>`; return; }
+  if (!Sync.configured) { el.innerHTML = `${pageHead({ title: "Members", eyebrow: "Manage" })}<p class="empty">Multi-user is off: the app is running for one person on this device. Follow docs/MULTI-USER.md to set up Firebase, then invite people here.</p>`; return; }
+  if (!Sync.isAdmin) { el.innerHTML = `${pageHead({ title: "Members", eyebrow: "Manage" })}<p class="empty">Only admins can manage members.</p>`; return; }
   const site = location.origin + location.pathname;
-  el.innerHTML = `<h2>Members</h2><p class="mut">Only people on this list can sign in. Members study; admins also create rooms and manage members. Each person's progress is private to them.</p>
+  el.innerHTML = `${pageHead({ title: "Members", eyebrow: "Manage", lead: "Only people on this list can sign in. Members study; admins also create rooms and manage members. Each person's progress is private to them." })}
   <form class="panel row" data-inv><label class="inl grow"><span class="sr">Email</span><input type="email" required name="email" placeholder="name@example.com" autocomplete="off"></label>
    <select name="role" aria-label="Role"><option value="member">Member</option><option value="admin">Admin</option></select><button class="pri">Invite</button><p class="err" data-err role="alert"></p></form>
   <div data-list aria-live="polite"></div>
-  <section class="panel"><h3>Invitation message</h3><p class="mut small">There's no email service, so send this yourself (they must sign in with the Google account for that address):</p>
+  <section class="panel"><h2>Invitation message</h2><p class="mut small">There's no email service, so send this yourself (they must sign in with the Google account for that address):</p>
    <pre><button class="copy">Copy</button><code>You're invited to our Study Rooms: ${esc(site)}\nOpen the link and choose "Sign in with Google" using this email address.</code></pre></section>`;
   const list = el.querySelector("[data-list]"), errEl = el.querySelector("[data-err]");
   const me = (Sync.user?.email || "").toLowerCase();

@@ -4,6 +4,9 @@ A path is one person's end-to-end plan: their exams, steps grouped by day or wee
 Linux Foundation training portal and on this site. It shows at the top of **Today** in every room, for the person it
 belongs to only. Nobody else can read it, admins included.
 
+The panel opens as a summary: the countdowns and the next step (with its tick box). **Show every step and course**
+unfolds the rest, and the panel stays unfolded or folded as you leave it (per browser).
+
 What the panel shows:
 
 - **Time to each exam**: a countdown that switches to "Check in now" 30 minutes before the start, then "Under way",

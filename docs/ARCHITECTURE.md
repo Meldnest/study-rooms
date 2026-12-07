@@ -7,7 +7,7 @@
   rooms/index.json ──────▶│ RoomRegistry ──▶ room.js (open room, live bindings) ──▶ engine + views       │
   rooms/<id>/room.json    │   built-in │ team │ device            learnwith · mastery · review · timer   │
   rooms/<id>/audio/*.mp3  │       ▲        ▲       ▲               today · learn · listen · cards · quiz  │
-                          │       │        │       └ localStorage   papers · review · resources · profile │
+                          │       │        │       └ localStorage   exams · review · resources · progress │
                           │       │        │                                                            │
                           │  Room Studio ──┘  generate (llm.js ──▶ YOUR provider: Anthropic/OpenAI/     │
                           │  import · edit · spec                 Gemini/OpenRouter/OpenAI-compatible)   │
@@ -32,13 +32,15 @@
 | **Room source** | *built-in* (repo), *team* (Firestore, created in Room Studio, draft or published), *device* (this browser only) |
 | **Member** | An invited email with role `admin` or `member` |
 | **Progress** | Per user, per room; stored locally and (when signed in) at `users/{uid}/progress/{room}` |
-| **Engine** | Room-agnostic: learnwith plan, mastery, spaced review, timer, modes, practice papers. It reads the open room through live ES-module bindings in `js/room.js` |
+| **Engine** | Room-agnostic: learnwith plan, mastery, spaced review, timer, session filter and focus mode, practice papers. It reads the open room through live ES-module bindings in `js/room.js` |
 
 ## Modules
 
 | File | Responsibility |
 |---|---|
-| `js/main.js` | Boot, sign-in gate, room switching (`activate`), hash router (room views + global views), rail, header, modes |
+| `js/main.js` | Boot, sign-in gate, room switching (`activate`), hash router (room pages + app pages, addresses with arguments), header, sidebar, phone tabs, session filter, focus mode, timer menu, exam banner |
+| `js/nav.js` | Navigation model: pages, groups, phone tabs, old-address aliases, `parseHash` / `hashFor` / `argFor` / `paramsFor` (see INFORMATION-ARCHITECTURE.md) |
+| `js/color.js` | Room accent colours kept readable under white text (WCAG AA) |
 | `js/room.js` | The open room: `loadRoom(pack)` exposes `DOM, CH, CARDS, QS, PAPERS, PAPER_LIST, CHEAT, HOT_CH, LAB_CH…` as live bindings, plus `label()` wording |
 | `js/roomspec.js` | Spec text (also used in AI prompts), `validateRoom`, `normalizeRoom`, `roomStats` |
 | `js/rooms.js` | RoomRegistry: lists and loads built-in, team and device rooms; edit permissions |
@@ -49,8 +51,8 @@
 | `js/generator.js` | Step-wise room generation with validation and retries; chatbot prompt export |
 | `js/learnwith.js` | Onboarding answers → ordered plan; next items; timeboxed sessions (room-agnostic) |
 | `js/mastery.js`, `js/review.js` | Mastery/readiness; 1/3/7-day reviews and Leitner flashcards |
-| `js/components/*` | Onboarding, Timer (Pomodoro), AudioPlayer, Speech (read aloud), ResourceList |
-| `js/views/*` | today, learn, listen, cards, quiz, mock (practice papers), review, cheats, profile, **rooms**, **studio**, **members** |
+| `js/components/*` | page (page head, icons, plan item rows), Onboarding (study plan set-up), Timer (Pomodoro), AudioPlayer, Speech (read aloud), Voice, ResourceList |
+| `js/views/*` | Room pages: today (with path), progress, learn, listen, resources (cheats, exam focus, library), cards, quiz, mock (practice exams), review. App pages: rooms, account, and the admin pages studio and members (loaded on first use) |
 | `sw.js` | Offline shell; audio cache with Range support |
 
 ## Request flows

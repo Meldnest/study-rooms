@@ -27,7 +27,8 @@ Then turn on multi-user: [docs/MULTI-USER.md](docs/MULTI-USER.md).
 | [docs/MULTI-USER.md](docs/MULTI-USER.md) | Firebase set-up, first admin, invites, roles, rules |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | GitHub Pages under an organisation, Netlify, local |
 | [docs/PUBLISHING.md](docs/PUBLISHING.md) | Device → Team → Site; publishing rooms from Room Studio; the pipeline; rollback |
-| [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | For learners: rooms, onboarding, timer, modes, audio |
+| [docs/USER-GUIDE.md](docs/USER-GUIDE.md) | For learners: finding your way, study plan, Today, Progress, timer and focus, audio |
+| [docs/INFORMATION-ARCHITECTURE.md](docs/INFORMATION-ARCHITECTURE.md) | Sitemap, navigation model, addresses, the rules behind them, adding a page |
 | [docs/PATH.md](docs/PATH.md) | A personal path across rooms on Today: exam countdowns, steps, course status, plan-doc sync |
 | [docs/TESTING.md](docs/TESTING.md) | Acceptance criteria and checklist |
 | [docs/IMPLEMENTATION-PLAN.md](docs/IMPLEMENTATION-PLAN.md) · [docs/ROADMAP.md](docs/ROADMAP.md) | What was built, in what order; what's next |
@@ -40,7 +41,7 @@ rooms/index.json  rooms/room.schema.json  rooms/cka/room.json  rooms/cka/audio/*
 js/main.js  room.js  roomspec.js  rooms.js  store.js  merge.js  sync.js  firebase-config.js
 js/llm.js  generator.js  learnwith.js  mastery.js  review.js  util.js
 js/components/  onboarding  timer  audio-player  speech  resource-list
-js/views/       today learn listen cards quiz mock review resources cheats profile rooms studio members
+js/views/       today progress learn listen resources cards quiz mock review rooms account studio members
 tests/  learnwith  merge  rooms  rules.emulator
 firestore.rules  firebase.json  .github/workflows/pipeline.yml  scripts/build.mjs  netlify.toml  deploy.sh
 ```
