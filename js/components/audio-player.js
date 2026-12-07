@@ -1,11 +1,15 @@
 // AudioPlayer: native <audio controls> (keyboard + screen-reader accessible) plus skip,
 // speed, download and offline buttons. Saves position per track; 90% listened = complete,
 // which schedules spaced review at 1/3/7 days.
-import { Store } from "../store.js";
+import { Store, Prefs } from "../store.js";
 import { Review } from "../review.js";
 import { esc, clock, announce } from "../util.js";
+import { rateOptions, clampRate } from "./voice.js";
 
 let playing = null;
+// One playback speed (0.8× to 2×) for every recorded track on this device; pitch stays natural when sped up.
+const playRate = () => clampRate(Prefs.get().playRate || 1);
+const applyRate = (el, r) => { el.preservesPitch = true; el.defaultPlaybackRate = r; el.playbackRate = r; };
 export const isAudioPlaying = () => !!playing && !playing.paused;
 
 export function trackHTML(a, { compact = false } = {}) {
@@ -18,7 +22,7 @@ export function trackHTML(a, { compact = false } = {}) {
    <audio controls preload="none" src="${esc(a.file)}" data-audio="${esc(a.id)}" aria-label="${esc(a.title)}"></audio>
    <div class="row small">
     <button data-skip="-15" aria-label="Back 15 seconds">−15s</button><button data-skip="30" aria-label="Forward 30 seconds">+30s</button>
-    <label class="inl">Speed <select data-rate aria-label="Playback speed"><option>0.9</option><option selected>1</option><option>1.15</option><option>1.25</option><option>1.5</option></select></label>
+    <label class="inl">Speed <select data-rate aria-label="Playback speed">${rateOptions(playRate())}</select></label>
     <a class="btn" href="${esc(a.file)}" download aria-label="Download ${esc(a.title)}">Download</a>
     ${"caches" in window ? `<button data-offline="${esc(a.id)}" ${Store.s.offline[a.id] ? "disabled" : ""}>${Store.s.offline[a.id] ? "Offline ✓" : "Save offline"}</button>` : ""}
    </div>
@@ -31,6 +35,7 @@ export function bindPlayers(root, audioList) {
   root.querySelectorAll("audio[data-audio]").forEach(el => {
     const id = el.dataset.audio, a = byId[id];
     let lastSave = 0;
+    applyRate(el, playRate());
     const st = () => Store.s.audio[id] || (Store.s.audio[id] = { pos: 0, listened: 0, done: false });
     el.addEventListener("loadedmetadata", () => { const p = Store.s.audio[id]?.pos || 0; if (p > 3 && p < el.duration - 3) el.currentTime = p; });
     el.addEventListener("play", () => { if (playing && playing !== el) playing.pause(); playing = el; if (el.preload === "none") el.preload = "metadata"; });
@@ -52,7 +57,12 @@ export function bindPlayers(root, audioList) {
       catch (err) { b.textContent = "Save offline"; b.disabled = false; announce("Could not save offline here"); }
     }
   });
-  root.addEventListener("change", e => { if (e.target.matches("[data-rate]")) { const el = e.target.closest("[data-track]").querySelector("audio"); el.playbackRate = +e.target.value; } });
+  root.addEventListener("change", e => {
+    if (!e.target.matches("[data-rate]")) return;
+    const r = clampRate(e.target.value); Prefs.set({ playRate: r });
+    root.querySelectorAll("audio[data-audio]").forEach(el => applyRate(el, r));
+    root.querySelectorAll("[data-rate]").forEach(s => s.value = String(r));
+  });
 }
 
 function complete(id, a) {

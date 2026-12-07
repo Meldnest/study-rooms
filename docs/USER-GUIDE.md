@@ -19,7 +19,12 @@
 - *Practice*: recommendations limited to flashcards, quizzes, labs and mocks.
 - *Review*: opens the review queue; recommends only what is due.
 
-**Listen.** Rooms with recorded audio (CKA has 14 tracks) (8 lessons, 6 spoken flashcard drills). Use the player's play/pause and seek bar, **−15s / +30s**, speed, **Download**, and **Save offline** (when installed as an app or opened over HTTPS). Your place is saved; 90% listened counts as complete. Transcripts are under each track and in Resources → Notes. Every room also has **Read aloud** for any chapter (your device's voice); it's also on each Learn page.
+**Listen.** Rooms with recorded audio (CKA has 14 tracks) (8 lessons, 6 spoken flashcard drills). Use the player's play/pause and seek bar, **−15s / +30s**, speed (0.8× to 2×, remembered on this device, with the pitch kept natural), **Download**, and **Save offline** (when installed as an app or opened over HTTPS). Your place is saved; 90% listened counts as complete. Transcripts are under each track and in Resources → Notes. Every room also has **Read aloud** for any chapter; it's also on each Learn page.
+
+**Reading voice** (on Listen) sets how Read aloud sounds, on this device:
+- **This device's voices** (free): the most natural installed voice is picked for you, and voices marked *natural* sound best. On a Mac, add Premium or Enhanced voices in System Settings → Accessibility → Spoken Content → System voice → Manage voices; Microsoft Edge has free "Natural" online voices.
+- **Gemini studio voices**: Google's speech voices with your own Gemini API key (from Google AI Studio). Audio is kept on the device, so each chapter is generated once; the key stays in your browser.
+- **Speed** from 0.8× to 2×, **natural pauses** between sentences and sections, and **Preview** to check you can follow at that speed. Tech terms are said the way people say them (kubectl as "kube control", etcd as "et-see-dee").
 
 **Learn.** All 17 LFS258 chapters with key points and commands (Copy buttons), related audio and links. Tick the LFS258 lab when you've done it, then **Mark chapter complete**.
 
