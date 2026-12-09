@@ -7,9 +7,10 @@ import { ROOM } from "./room.js";
 const ROOMPLAN = () => ROOM?.plan || {};
 import { Review } from "./review.js";
 import { chMastery, cardsFor, qsFor, chOf } from "./mastery.js";
+import { examLensOn, defaultObjectives } from "./lens.js";
 
 export { HOT_CH };
-const chWeight = n => { const d = chOf(n).d.filter(k => DOM[k]); return d.length ? d.reduce((s, k) => s + DOM[k][1], 0) / d.length : 0; };
+const chWeight = n => { if (!examLensOn()) return 1; const d = chOf(n).d.filter(k => DOM[k]); return d.length ? d.reduce((s, k) => s + DOM[k][1], 0) / d.length : 0; };
 
 // ---------- items ----------
 const mk = (o) => ({ minutes: 10, why: "", ...o });
@@ -44,12 +45,15 @@ export function isDone(it, S = Store.s) {
 
 // ---------- plan rules ----------
 // Documented in docs/ARCHITECTURE.md ("learnwith mapping rules").
+// Lifelong rooms with the exam lens off (docs/LIFELONG-LEARNING.md): course order, no exam papers, no emphasised-topic
+// decks, no exam-day chapter. The goal "pass" turns the lens on.
 export function buildPlan(profile, audio) {
-  const L = profile?.level || "new";
-  const O = new Set(profile?.objectives?.length ? profile.objectives : ["pass"]);
-  const pass = O.has("pass"), fund = O.has("fundamentals"), labs = O.has("labs"), weak = O.has("weak");
+  const L = profile?.level || "new", lens = examLensOn(undefined, profile);
+  const O = new Set(profile?.objectives?.length ? profile.objectives : defaultObjectives());
+  const pass = O.has("pass") && lens, fund = O.has("fundamentals"), labs = O.has("labs"), weak = O.has("weak");
+  const HOT = lens ? HOT_CH : [];
   const A = Object.fromEntries(audio.map(a => [a.id, a]));
-  const P = PAPER_LIST.map(x => x.id), P1 = P[0], P2 = P[1] || P[0], hasHot = CARDS.some(c => c[3]) || QS.some(q => q[5]);
+  const P = lens ? PAPER_LIST.map(x => x.id) : [], P1 = P[0], P2 = P[1] || P[0], hasHot = lens && (CARDS.some(c => c[3]) || QS.some(q => q[5]));
   const brief = A[ROOMPLAN().briefingAudio];
   const plan = [];
   const add = (it, why) => { if (it && !plan.some(p => p.id === it.id)) plan.push({ ...it, why: why || it.why }); };
@@ -69,21 +73,21 @@ export function buildPlan(profile, audio) {
   // 3. Chapter order: course order for fundamentals/new, otherwise exam-weighted gap
   const ordered = (fund || L === "new")
     ? scored.map(c => c.n)
-    : scored.map(c => ({ ...c, p: c.w * (1 - c.m) * (pass && HOT_CH.includes(c.n) ? 1.3 : 1) })).sort((a, b) => b.p - a.p).map(c => c.n);
+    : scored.map(c => ({ ...c, p: c.w * (1 - c.m) * (pass && HOT.includes(c.n) ? 1.3 : 1) })).sort((a, b) => b.p - a.p).map(c => c.n);
 
   const lessonAudio = audio.filter(a => a.kind === "lesson" && a !== brief);
   const drills = audio.filter(a => a.kind === "drill");
   // Lessons for experienced/expert only where there is evidence of a gap (answered questions, low mastery).
   const tried = n => qsFor(n).some(q => Store.s.quiz[q.id] !== undefined);
-  const wantLesson = n => L === "new" || fund || (L === "experienced" && (HOT_CH.includes(n) || (tried(n) && chMastery(n) < 0.5))) || (tried(n) && chMastery(n) < 0.4);
-  const wantAudio = a => L === "new" || fund || (L === "experienced" && a.chapters.some(n => HOT_CH.includes(n)));
+  const wantLesson = n => L === "new" || fund || (L === "experienced" && (HOT.includes(n) || (tried(n) && chMastery(n) < 0.5))) || (tried(n) && chMastery(n) < 0.4);
+  const wantAudio = a => L === "new" || fund || (L === "experienced" && a.chapters.some(n => HOT.includes(n)));
   const third = Math.ceil(ordered.length / 3);
 
   // Experts start with spoken drills for their weakest domains
   if (L === "expert") drills.slice().sort((a, b) => chMastery(a.chapters[0]) - chMastery(b.chapters[0])).slice(0, 2).forEach(d => add(Items.audio(d), "Fast recall check"));
 
   ordered.forEach((n, i) => {
-    const t = HOT_CH.includes(n) && pass ? "Emphasised exam topic" : "";
+    const t = HOT.includes(n) && pass ? "Emphasised exam topic" : "";
     if (wantLesson(n)) add(Items.lesson(n), t || "Core concept");
     lessonAudio.filter(a => a.chapters.includes(n) && wantAudio(a)).forEach(a => add(Items.audio(a), "Listen to lock it in"));
     add(Items.cards(n), t || "Recall"); add(Items.quiz(n), t || "Check understanding");
@@ -94,7 +98,7 @@ export function buildPlan(profile, audio) {
     if (labs && P1 && i === third - 1) add(Items.mock(P1), "Practise at exam speed early");
     if (pass && P1 && i === 2 * third - 1) add(Items.mock(P1), "Timed practice");
   });
-  if (REVIEW_CH) add(Items.lesson(REVIEW_CH), "Exam-day habits");
+  if (REVIEW_CH && lens) add(Items.lesson(REVIEW_CH), "Exam-day habits");
   if ((pass || labs) && P1) { add(Items.mock(P1), "Timed practice"); add(Items.mock(P2), "Final timed check"); }
   return plan;
 }
@@ -102,7 +106,7 @@ export function buildPlan(profile, audio) {
 // ---------- recommendations ----------
 const PRACTICE = new Set(["cards", "quiz", "mock", "lab", "diag", "cheats"]);
 export function reviewItems(now = Date.now()) {
-  return Review.due(now).map(r => ({ id: "review:" + r.id, kind: "review", ref: r.id, title: `Review: ${r.label}`, minutes: 5, route: "review", why: `Spaced review, step ${r.stage + 1} of 3` }));
+  return Review.due(now).map(r => ({ id: "review:" + r.id, kind: "review", ref: r.id, title: `Review: ${r.label}`, minutes: 5, route: "review", why: `Spaced review (${Review.stepLabel(r).toLowerCase()})` }));
 }
 export function nextItems(plan, { mode = "mixed", n = 5, now = Date.now() } = {}) {
   const todo = plan.filter(it => !isDone(it));

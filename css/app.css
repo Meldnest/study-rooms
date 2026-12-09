@@ -158,6 +158,25 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 .tocsel{display:none}
 .lesson{max-width:76ch}.lesson ul{padding-left:20px}.lesson li{margin:5px 0}.lab{margin-top:14px}
 .lesson h2{font-size:20px;margin-top:26px}
+/* Lifelong chapter sections (docs/LIFELONG-LEARNING.md): principles, how it works, try it, challenges, what's changing */
+.lsec h3{font-size:16.5px;margin:14px 0 4px}
+.principles{padding-left:22px}.principles li{margin:8px 0;font-weight:500}
+.try{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 12px;margin:10px 0;background:var(--card)}
+.try h3{margin-top:4px}.try details{margin-top:6px}.try summary{cursor:pointer;color:var(--blue-ink);min-height:32px;padding:4px 0}
+.chal{border-left:4px solid var(--warn);padding:2px 0 2px 12px;margin:12px 0}.chal p{margin:4px 0}
+.devs{list-style:none;padding:0}.devs li{margin:12px 0}
+.src{display:block;font-size:13px;color:var(--mut);margin-top:3px}
+.clinks{margin:10px 0}.clinks p{margin:6px 0}
+.cchip{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:3px 10px;border-radius:99px;background:var(--blue2);border:1.5px solid var(--line);text-decoration:none;color:var(--ink);margin:2px 0;min-height:30px}
+.cchip b{font-weight:600;font-size:12.5px}.cchip.m-done{border-color:var(--ok)}.cchip.m-some{border-color:var(--warn)}
+/* Concept map */
+.concepts{list-style:none;padding:0;margin:0}
+.concept{border-top:1px solid var(--line);padding:10px 0}.concept p{margin:4px 0}
+.concept .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.concept.hl{background:var(--blue2);border-radius:var(--r-sm);padding-left:8px;padding-right:8px}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}
+.dot.m-done{background:var(--ok);border-color:var(--ok)}.dot.m-some{background:var(--warnbg);border-color:var(--warn)}
+.filters{margin:6px 0 14px}
 .chapnav{border-top:1px solid var(--line);margin-top:26px;padding-top:16px}
 .copy{position:absolute;top:6px;right:6px;min-height:30px;padding:2px 10px;font-size:13px;background:#1c2748;color:#dbe4ff;border:0}
 /* ---------- audio ---------- */

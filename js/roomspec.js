@@ -4,6 +4,10 @@ export const SPEC = "studyroom/1";
 const ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const isStr = v => typeof v === "string" && v.trim().length > 0;
 const isArr = Array.isArray;
+// Lifelong-learning chapter sections (docs/LIFELONG-LEARNING.md). All optional; kept by normalizeRoom.
+export const LIFELONG_FIELDS = ["concepts", "principles", "underTheHood", "practice", "challenges", "developments", "transfer", "deeper"];
+export const QUESTION_KINDS = ["recall", "explain", "predict", "diagnose", "design"];
+const CONCEPT_ID = /^[a-z0-9]+(\.[a-z0-9]+(-[a-z0-9]+)*)+$/;
 
 export const SPEC_TEXT = `STUDY ROOM PACK SPECIFICATION (studyroom/1)
 A room pack is ONE JSON object describing a study room for one exam, certification or subject.
@@ -18,11 +22,14 @@ Top level (required unless marked optional):
 - theme (optional): { color: "#RRGGBB" }
 - exam (optional but recommended): { name, shortName, provider, format, durationMin, passPct, url, notes }
 - course (optional): { name, url } the course this room follows
+- examLens (optional): "optional" for lifelong rooms: concepts lead, and exam weights, emphasised topics and practice exams show only for learners whose goal is to pass the exam
+- currentAsOf (optional): "YYYY-MM-DD", when the dated sections (developments, challenges) were last checked
 - labels (optional): wording overrides { lab, examples, cheats, cheatsShort, cheatsIntro, papers, papersIntro, hot, hotTag }
 - domains: 2-8 items { id: "A".."Z" or short code, name, weight: number, competencies: [string] }. Weights are % of the exam and should sum to 100.
 - chapters: 4-30 items { n: 1..N in order, title, domains: [domain ids], summary: 2-4 sentences, points: [3-8 key facts], examples: [optional code, commands or worked examples as plain text] }
+  Lifelong-learning sections (optional, recommended): concepts: [ids from the shared concept map, e.g. "linux.processes"], principles: [2-4 first principles], underTheHood: [2-4 short paragraphs on how it works], practice: [{ title, predict, steps, explain }] experiments where the learner predicts before running, challenges: [{ title, body, sources?: [{ title, url }] }] today's operational challenges, developments: [{ title, date: "YYYY-MM", body, sources: [{ title, url }] }] what is changing, transfer: [where the same idea applies elsewhere], deeper: [{ title, url, note? }] primary sources
 - cards: flashcards { id: unique, chapter: n, front: question or term, back: answer, hot?: true for topics newly added or emphasised }
-- questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true, domain?: the domain id it tests (default: its chapter's first domain), form?: e.g. "A" to hold it back for timed exam form A (it then appears only in that exam, never in quizzes) }
+- questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true, kind?: "recall"|"explain"|"predict"|"diagnose"|"design", domain?: the domain id it tests (default: its chapter's first domain), form?: e.g. "A" to hold it back for timed exam form A (it then appears only in that exam, never in quizzes) }
 - papers (optional): practice exams of two kinds.
   Hands-on or written tasks: { id, title, description, durationMin, passPct, contextTemplate?: e.g. "kubectl config use-context {context}", tasks: [{ domain, weight, context?, prompt, solution }] }. Task weights in a paper should sum to 100 and follow the domain weights.
   Timed multiple choice (scored automatically, feedback only at the end): { id, kind: "mcq", title, description, durationMin, passPct, form: "A" (uses every question with form "A") OR count: 60 (draws that many practice questions, spread by domain weight) }. A form should match the real exam's length and domain weights.
@@ -38,6 +45,30 @@ Content rules: be factually accurate and current; prefer the official syllabus; 
 questions need exactly one correct option and plausible distractors; never invent URLs (omit url if unsure);
 never reproduce real exam questions or copyrighted text; write original practice material.`;
 
+// The optional lifelong-learning sections of one chapter.
+function checkLifelong(c, err, warn) {
+  const at = `Chapter ${c.n}`;
+  const list = (k, f) => { if (c[k] == null) return; if (!isArr(c[k])) return err(`${at}: ${k} must be a list.`); c[k].forEach((x, j) => f(x || {}, j)); };
+  const sources = (xs, what, need) => {
+    if (xs == null) { if (need) warn(`${at}: ${what} has no source.`); return; }
+    if (!isArr(xs) || (need && !xs.length)) return need ? warn(`${at}: ${what} has no source.`) : err(`${at}: ${what}: sources must be a list.`);
+    xs.forEach(s => { if (!s || !isStr(s.title) || !/^https:\/\//.test(s.url || "")) err(`${at}: ${what}: each source needs a title and an https url.`); });
+  };
+  list("concepts", (id, j) => { if (!CONCEPT_ID.test(c.concepts[j])) err(`${at}: "${c.concepts[j]}" is not a concept id like "linux.processes".`); });
+  for (const k of ["principles", "underTheHood", "transfer"]) list(k, (x, j) => { if (!isStr(c[k][j])) err(`${at}: ${k} must be a list of text.`); });
+  list("practice", (x, j) => {
+    if (!isStr(x.title) || !(isStr(x.steps) || isStr(x.explain))) err(`${at}: practice[${j}] needs a title and steps or an explanation.`);
+    else if (!isStr(x.predict)) warn(`${at}: practice "${x.title}" asks for no prediction first.`);
+  });
+  list("challenges", (x, j) => { if (!isStr(x.title) || !isStr(x.body)) err(`${at}: challenges[${j}] needs a title and a body.`); else sources(x.sources, `challenge "${x.title}"`, false); });
+  list("developments", (x, j) => {
+    if (!isStr(x.title) || !isStr(x.body)) return err(`${at}: developments[${j}] needs a title and a body.`);
+    if (!/^\d{4}-\d{2}(-\d{2})?$/.test(x.date || "")) err(`${at}: development "${x.title}" needs a date like 2026-05.`);
+    sources(x.sources, `development "${x.title}"`, true);
+  });
+  list("deeper", (x, j) => { if (!isStr(x.title) || !/^https:\/\//.test(x.url || "")) err(`${at}: deeper[${j}] needs a title and an https url.`); });
+}
+
 // Returns { errors: [...], warnings: [...] }. A pack with errors must not be saved.
 export function validateRoom(p) {
   const E = [], W = [];
@@ -46,6 +77,8 @@ export function validateRoom(p) {
   if (p.spec !== SPEC) warn(`spec should be "${SPEC}".`);
   if (!ID.test(p.id || "")) err(`id must be a lowercase slug like "togaf-10" (got ${JSON.stringify(p.id)}).`);
   if (!isStr(p.title)) err("title is required.");
+  if (p.examLens != null && p.examLens !== "optional") err('examLens must be "optional" when it is set.');
+  if (p.currentAsOf != null && !/^\d{4}-\d{2}-\d{2}$/.test(p.currentAsOf)) err("currentAsOf must be a date like 2026-12-09.");
   const structural = E.length;
   if (!isArr(p.domains) || !p.domains.length) err("domains must be a non-empty list.");
   if (!isArr(p.chapters) || !p.chapters.length) err("chapters must be a non-empty list.");
@@ -68,6 +101,7 @@ export function validateRoom(p) {
     if (!isStr(c.title)) err(`Chapter ${c.n ?? i}: title is required.`);
     (c.domains || []).forEach(d => { if (!dom.has(d)) err(`Chapter ${c.n}: unknown domain "${d}".`); });
     if (!isArr(c.points) || !c.points.length) warn(`Chapter ${c.n}: no key points.`);
+    checkLifelong(c, err, warn);
   });
   const ids = new Set();
   const uniq = (id, what) => { if (!isStr(id)) err(`${what} needs an id.`); else if (ids.has(id)) err(`Duplicate id ${id}.`); else ids.add(id); };
@@ -90,6 +124,7 @@ export function validateRoom(p) {
       if (new Set(q.options.map(o => String(o).trim().toLowerCase())).size !== q.options.length) warn(`Question ${q.id}: has duplicate options.`);
     }
     if (!isStr(q.explanation)) warn(`Question ${q.id}: no explanation.`);
+    if (q.kind != null && !QUESTION_KINDS.includes(q.kind)) err(`Question ${q.id}: kind must be one of ${QUESTION_KINDS.join(", ")}.`);
   });
   for (const n of chs) {
     if (!p.cards.some(c => c.chapter === n) && !p.questions.some(q => q.chapter === n) && n !== p.plan?.setupChapter) warn(`Chapter ${n} has no flashcards or questions.`);
@@ -132,7 +167,8 @@ export function normalizeRoom(p) {
   r.domains = (r.domains || []).map(d => ({ ...d, weight: +d.weight || 0, competencies: d.competencies || [] }));
   const sum = r.domains.reduce((s, d) => s + d.weight, 0);
   if (sum > 0 && Math.abs(sum - 100) > 1) r.domains.forEach(d => d.weight = Math.round(d.weight * 1000 / sum) / 10);
-  r.chapters = (r.chapters || []).map((c, i) => ({ n: Number.isInteger(c.n) ? c.n : i + 1, title: c.title, domains: c.domains || [], summary: c.summary || "", points: c.points || [], examples: c.examples || [] }));
+  r.chapters = (r.chapters || []).map((c, i) => ({ n: Number.isInteger(c.n) ? c.n : i + 1, title: c.title, domains: c.domains || [], summary: c.summary || "", points: c.points || [], examples: c.examples || [],
+    ...Object.fromEntries(LIFELONG_FIELDS.filter(k => c[k] != null).map(k => [k, c[k]])) }));
   const seen = new Set();
   const fixId = (x, prefix, i) => { let id = x.id && !seen.has(x.id) ? String(x.id) : `${prefix}${x.chapter}-${i}`; while (seen.has(id)) id += "x"; seen.add(id); return id; };
   r.cards = (r.cards || []).map((c, i) => ({ ...c, id: fixId(c, "c", i), chapter: +c.chapter }));

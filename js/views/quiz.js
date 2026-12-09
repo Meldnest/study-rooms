@@ -1,6 +1,7 @@
 // Quiz: chapter, domain, emphasised-topic and diagnostic sets with instant explanations.
 // A quiz in progress belongs to its room: switching rooms starts a new one.
 import { CH, QS, CARDS, DOM, ROOM, PAPER_LIST } from "../room.js";
+import { examLensOn } from "../lens.js";
 import { label } from "../room.js";
 import { Store } from "../store.js";
 import { Review } from "../review.js";
@@ -13,7 +14,10 @@ const inSel = (q, v) => v === "all" || v === "diag" || (v === "hot" ? !!q[5] : v
 const chName = n => CH.find(c => c.n === n)?.t || "";
 
 // What to do after quizzing depends on the exam: multiple choice, hands-on, or no exam at all.
+// Question kinds (docs/LIFELONG-LEARNING.md): recall is untagged; the others say what the question asks of you.
+const KIND_TAG = { explain: "Explain why", predict: "Predict", diagnose: "Diagnose", design: "Design" };
 function quizIntro() {
+  if (!examLensOn()) return "Questions test understanding as well as recall: some ask you to explain, predict, diagnose or design.";
   const fmt = ROOM?.exam?.format || "", papers = label("papers", "Practice exams");
   if (PAPER_LIST.some(p => p.kind === "mcq") || /multiple[- ]choice/i.test(fmt)) return `The exam is multiple choice: learn each topic here, then sit a timed exam under ${papers}.`;
   if (/hands-on|performance|practical|live (terminal|environment)/i.test(fmt)) return `The exam is hands-on: use this to lock in concepts, then work through ${papers}.`;
@@ -27,15 +31,15 @@ export function renderQuiz(el, ctx, params = {}) {
   const box = el.querySelector("[data-box]");
   const setup = pre => {
     const wrong = QS.filter(q => Store.s.quiz[q.id] === 0).length;
-    box.innerHTML = `<div class="row"><label class="inl"><span>Questions</span><select data-src><option value="diag">Diagnostic: 20 mixed questions</option><option value="all">All chapters (mixed)</option>${QS.some(q => q[5]) ? `<option value="hot">${esc(label("hot", "Emphasised topics"))} (${QS.filter(q => q[5]).length})</option>` : ""}
-      ${Object.entries(DOM).map(([k, [n]]) => `<option value="d${k}">Domain: ${esc(n)}</option>`).join("")}${CH.filter(c => QS.some(q => q[0] === c.n)).map(c => `<option value="${c.n}">Ch ${c.n}: ${esc(c.t)}</option>`).join("")}</select></label>
+    box.innerHTML = `<div class="row"><label class="inl"><span>Questions</span><select data-src><option value="diag">Diagnostic: 20 mixed questions</option><option value="all">All chapters (mixed)</option>${examLensOn() && QS.some(q => q[5]) ? `<option value="hot">${esc(label("hot", "Emphasised topics"))} (${QS.filter(q => q[5]).length})</option>` : ""}
+      ${Object.entries(DOM).map(([k, [n]]) => `<option value="d${k}">${examLensOn() ? "Domain" : "Area"}: ${esc(n)}</option>`).join("")}${CH.filter(c => QS.some(q => q[0] === c.n)).map(c => `<option value="${c.n}">Ch ${c.n}: ${esc(c.t)}</option>`).join("")}</select></label>
       <label class="inl"><span>How many</span><select data-n><option>10</option><option>20</option><option value="999">All</option></select></label><button class="pri" data-start>Start</button>${wrong ? `<button data-wrong>Retry my ${wrong} missed</button>` : ""}</div>
      ${Store.s.diag ? `<p class="mut small">Last diagnostic: ${Store.s.diag.score}/${Store.s.diag.of}</p>` : ""}`;
     if (pre) box.querySelector("[data-src]").value = pre;
   };
   const start = (list, src) => { QZ = { room: Store.roomId, l: list, i: 0, r: [], src }; show(); };
   const show = () => { const q = QZ.l[QZ.i];
-    box.innerHTML = `<div class="bar thin" aria-hidden="true"><i style="width:${QZ.i / QZ.l.length * 100}%"></i></div><p class="mut small">Question ${QZ.i + 1} of ${QZ.l.length} · Ch ${q[0]} ${esc(chName(q[0]))}${q[5] ? " · " + label("hotTag", "emphasised topic") : ""}</p>
+    box.innerHTML = `<div class="bar thin" aria-hidden="true"><i style="width:${QZ.i / QZ.l.length * 100}%"></i></div><p class="mut small">Question ${QZ.i + 1} of ${QZ.l.length} · Ch ${q[0]} ${esc(chName(q[0]))}${q[5] && examLensOn() ? " · " + label("hotTag", "emphasised topic") : ""}${KIND_TAG[q.kind] ? ` · <span class="tag">${KIND_TAG[q.kind]}</span>` : ""}</p>
      <h2 id="qq">${md(q[1])}</h2><div role="group" aria-labelledby="qq">${q[2].map((o, i) => `<button class="opt" data-o="${i}">${String.fromCharCode(65 + i)}. ${md(o)}</button>`).join("")}</div><div data-fb aria-live="polite"></div>
      <p class="small mt"><button class="linkbtn" data-quit>Stop this quiz</button></p>`;
     box.querySelector(".opt").focus(); };

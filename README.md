@@ -23,6 +23,7 @@ Then turn on multi-user: [docs/MULTI-USER.md](docs/MULTI-USER.md).
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data model, flows, learnwith rules, security, accessibility |
 | [docs/ROOM-SPEC.md](docs/ROOM-SPEC.md) | The room pack specification (`studyroom/1`) every room follows |
+| [docs/LIFELONG-LEARNING.md](docs/LIFELONG-LEARNING.md) | Rooms for lifelong learning: first principles, the shared concept map, the optional exam lens, reviews for life |
 | [docs/AUTHORING.md](docs/AUTHORING.md) | Adding rooms: generate with your LLM, import JSON, or commit to the repo |
 | [docs/MULTI-USER.md](docs/MULTI-USER.md) | Firebase set-up, first admin, invites, roles, rules |
 | [docs/DEPLOY.md](docs/DEPLOY.md) | GitHub Pages under an organisation, Netlify, local |

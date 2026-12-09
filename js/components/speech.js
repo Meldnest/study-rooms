@@ -9,7 +9,7 @@ const canSpeak = () => "speechSynthesis" in window || voiceSettings().engine ===
 let speakingBtn = null;
 
 // Title, summary and each key point as their own paragraphs, so the reader pauses between them.
-export const chapterText = c => [c.t, c.s, ...(c.p || [])].filter(Boolean).join("\n\n");
+export const chapterText = c => [c.t, c.s, ...(c.L?.principles || []), ...(c.L?.underTheHood || []), ...(c.p || [])].filter(Boolean).join("\n\n");
 
 export function speakButton(c) {
   if (!canSpeak()) return "";

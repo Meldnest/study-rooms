@@ -3,15 +3,18 @@
 import { Store } from "../store.js";
 import { esc } from "../util.js";
 import { examName, label, PAPER_LIST, ROOM } from "../room.js";
+import { isLifelong, defaultObjectives } from "../lens.js";
 
 export const LEVELS = [
-  ["new", "New to this subject", "Course order, every lesson and audio, practice exams at the end"],
-  ["experienced", "Experienced", "Start with a diagnostic, then your biggest exam-weighted gaps"],
-  ["expert", "Expert", "Sit a practice exam cold, then drills and only the gaps"],
+  ["new", "New to this subject", "Course order, every lesson and audio"],
+  ["experienced", "Experienced", "Start with a diagnostic, then your biggest gaps"],
+  ["expert", "Expert", "Test yourself cold, then drills and only the gaps"],
 ];
+// In lifelong rooms (docs/LIFELONG-LEARNING.md) mastering the concepts is the default goal, and "Pass the exam"
+// is what turns on the exam lens.
 export const OBJECTIVES_FOR = () => [
-  ["pass", `Pass ${examName()}`, `Exam-weighted order, emphasised topics${PAPER_LIST.length ? ", timed practice exams" : ""}`],
-  ["fundamentals", "Learn fundamentals A–Z", "Every chapter in course order with lessons"],
+  ["pass", `Pass ${examName()}`, isLifelong() ? `Turns on the exam lens: exam weights, emphasised topics${PAPER_LIST.length ? ", timed practice exams" : ""}` : `Exam-weighted order, emphasised topics${PAPER_LIST.length ? ", timed practice exams" : ""}`],
+  ["fundamentals", isLifelong() ? "Master the concepts from first principles" : "Learn fundamentals A–Z", isLifelong() ? "Every chapter in order: principles, how it works, practice, and reviews for life" : "Every chapter in course order with lessons"],
   ["labs", "Practise hands-on", `${label("lab", "Labs")} per chapter${PAPER_LIST.length ? ", an early practice exam" : ""}`],
   ["weak", "Review weak topics", "Weakest chapters and due reviews first"],
 ];
@@ -23,7 +26,7 @@ export const MODES = [["mixed", "Mixed", "Everything, in plan order"], ["focus",
 export function openOnboarding(onDone, { onSignIn } = {}) {
   const dlg = document.getElementById("onboard");
   const editing = !!Store.s.profile;
-  const p = Store.s.profile || { level: "new", objectives: ["pass"], sessionMin: 25, mode: "mixed" };
+  const p = Store.s.profile || { level: "new", objectives: defaultObjectives(), sessionMin: 25, mode: "mixed" };
   dlg.innerHTML = `<form method="dialog" class="ob" aria-labelledby="obh">
    <h2 id="obh">${editing ? "Change your study plan" : "Set up your study plan"}</h2>
    <p class="mut">${esc(ROOM?.title || "This room")}: four quick choices. You can change them any time on Progress.</p>

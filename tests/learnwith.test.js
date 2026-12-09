@@ -59,15 +59,29 @@ test("completed items drop out of recommendations", () => {
   assert.notEqual(nextItems(plan)[0].id, "audio:a00");
 });
 
-test("spaced review: due after 1, 3, 7 days then retired", () => {
+test("spaced review for life: 1, 3, 7, 21, 60, 180, 365 days, then yearly; nothing retires", () => {
   fresh();
   const t0 = Date.parse("2026-12-01T09:00:00Z"), D = 864e5;
+  assert.deepEqual(INTERVALS, [1, 3, 7, 21, 60, 180, 365]);
   Review.schedule("ch:3", "Ch 3", t0);
   assert.equal(Review.due(t0 + 0.5 * D).length, 0);
   assert.equal(Review.due(t0 + 1 * D).length, 1);
-  Review.pass("ch:3", t0 + D); assert.equal(Store.s.reviews["ch:3"].due, t0 + D + INTERVALS[1] * D);
-  Review.pass("ch:3", t0 + 4 * D); assert.equal(Store.s.reviews["ch:3"].due, t0 + 4 * D + INTERVALS[2] * D);
-  Review.pass("ch:3", t0 + 11 * D); assert.equal(Store.s.reviews["ch:3"].retired, true);
+  let t = t0 + D;
+  for (let i = 1; i < INTERVALS.length; i++) { Review.pass("ch:3", t); assert.equal(Store.s.reviews["ch:3"].due, t + INTERVALS[i] * D); t += INTERVALS[i] * D; }
+  Review.pass("ch:3", t); assert.equal(Store.s.reviews["ch:3"].due, t + 365 * D, "after the last step it comes back every year");
+  assert.ok(!Store.s.reviews["ch:3"].retired);
+  assert.equal(Review.stepLabel(Store.s.reviews["ch:3"]), "Yearly");
+  Review.again("ch:3", t); assert.equal(Store.s.reviews["ch:3"].stage, 0);
+});
+
+test("reviews retired by older versions come back a year after they were done", () => {
+  fresh();
+  const t0 = Date.parse("2025-06-01T09:00:00Z"), D = 864e5;
+  Store.s.reviews["ch:9"] = { label: "Ch 9", stage: 3, doneAt: t0, due: null, retired: true };
+  assert.equal(Review.due(t0 + 300 * D).length, 0);
+  assert.equal(Review.due(t0 + 366 * D)[0].id, "ch:9");
+  Review.pass("ch:9", t0 + 366 * D);
+  assert.ok(!Store.s.reviews["ch:9"].retired); assert.equal(Store.s.reviews["ch:9"].due, t0 + 366 * D + 365 * D);
 });
 
 test("review mode recommends only due reviews", () => {
@@ -78,8 +92,11 @@ test("review mode recommends only due reviews", () => {
   assert.equal(nextItems(plan, { mode: "review" })[0].kind, "review");
 });
 
-test("flashcard Leitner boxes", () => {
-  fresh(); const now = Date.now();
+test("flashcard boxes follow the lifelong schedule", () => {
+  fresh(); const now = Date.now(), D = 864e5;
   Review.card("c0", true, now); assert.equal(Store.s.cards.c0.box, 1); assert.ok(!Review.cardDue("c0", now + 1000));
   Review.card("c0", false, now); assert.equal(Store.s.cards.c0.box, 0); assert.ok(Review.cardDue("c0", now));
+  for (let i = 0; i < 9; i++) Review.card("c1", true, now);
+  assert.equal(Store.s.cards.c1.box, INTERVALS.length, "boxes stop at the last step");
+  assert.equal(Store.s.cards.c1.due, now + 365 * D);
 });
