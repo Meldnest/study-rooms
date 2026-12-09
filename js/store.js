@@ -9,7 +9,7 @@ export const blank = () => ({
   version: 2,
   updatedAt: 0,             // last local change (ms)
   profile: null,            // { level, objectives[], sessionMin, mode, createdAt, updatedAt }
-  cards: {},                // cardId -> { box 0..3, due, at }
+  cards: {},                // cardId -> { box 0..7, due, at }   (review.js: lifelong schedule)
   quiz: {},                 // questionId -> 1 | 0 (last answer)
   quizAt: {},               // questionId -> answered at (ms)
   chapters: {},             // n -> { done, doneAt, lab, labAt }
@@ -18,7 +18,7 @@ export const blank = () => ({
   custom: [],               // user-added resources
   timeDev: {},              // deviceId -> { "YYYY-MM-DD": seconds }   (summed across devices)
   days: {},                 // "YYYY-MM-DD" -> 1 for every active study day (streaks)
-  reviews: {},              // itemId -> { label, stage, doneAt, due, retired }
+  reviews: {},              // itemId -> { label, stage, doneAt, due }   (retired: set by older versions only)
   mocks: [],                // { paper, score, at, byDomain, minutes }
   mock: null,               // in-progress mock exam
   lastExam: null,           // last finished timed multiple-choice exam, for review { p, at, order, ans, flag, minutes }

@@ -1,5 +1,6 @@
 // Flashcards with Leitner spacing: know it → due in 1/3/7 days; still learning → due now.
 // The deck is in the address (#cards/hot, #cards/5, #cards/dCLUSTER), so refresh and Back keep it.
+import { examLensOn } from "../lens.js";
 import { CH, CARDS, DOM, QS } from "../room.js";
 import { label } from "../room.js";
 import { Review } from "../review.js";
@@ -10,7 +11,7 @@ import { md, esc, shuffle } from "../util.js";
 
 const st = { room: null, deck: "all", dueOnly: true, list: [], i: 0 };
 const inDeck = (c, v) => v === "all" || (v === "hot" ? !!c[3] : v[0] === "d" ? !!CH.find(x => x.n === c[0])?.d.includes(v.slice(1)) : c[0] === +v);
-const validDeck = v => v === "all" || v === "hot" || (v[0] === "d" && !!DOM[v.slice(1)]) || CH.some(c => String(c.n) === v);
+const validDeck = v => v === "all" || (v === "hot" && examLensOn()) || (v[0] === "d" && !!DOM[v.slice(1)]) || CH.some(c => String(c.n) === v);
 
 export function renderCards(el, ctx, params = {}) {
   if (st.room !== Store.roomId) Object.assign(st, { room: Store.roomId, deck: "all", dueOnly: true, list: [], i: 0 });   // a new room starts fresh
@@ -19,8 +20,8 @@ export function renderCards(el, ctx, params = {}) {
   const ch = /^\d+$/.test(st.deck) ? CH.find(c => String(c.n) === st.deck) : null;
   el.innerHTML = `${pageHead({ title: "Flashcards", eyebrow: ch ? `Practice · Chapter ${ch.n}: ${ch.t}` : "Practice", lead: "Say the answer, flip the card, then mark it. Cards you know come back after 1, 3 and 7 days." })}
   ${ch ? `<p class="small"><a href="#learn/${ch.n}">← Back to chapter ${ch.n}</a>${QS.some(q => q[0] === ch.n) ? ` · <button class="linkbtn" data-chquiz>Quiz for this chapter</button>` : ""}</p>` : ""}
-  <div class="row"><label class="inl">Deck <select data-deck><option value="all">All ${CARDS.length} cards</option>${CARDS.some(c => c[3]) ? `<option value="hot">${esc(label("hot", "Emphasised topics"))} (${CARDS.filter(c => c[3]).length})</option>` : ""}
-   ${Object.entries(DOM).map(([k, [n]]) => `<option value="d${k}">Domain: ${esc(n)}</option>`).join("")}${CH.filter(c => CARDS.some(k => k[0] === c.n)).map(c => `<option value="${c.n}">Ch ${c.n}: ${esc(c.t)}</option>`).join("")}</select></label>
+  <div class="row"><label class="inl">Deck <select data-deck><option value="all">All ${CARDS.length} cards</option>${examLensOn() && CARDS.some(c => c[3]) ? `<option value="hot">${esc(label("hot", "Emphasised topics"))} (${CARDS.filter(c => c[3]).length})</option>` : ""}
+   ${Object.entries(DOM).map(([k, [n]]) => `<option value="d${k}">${examLensOn() ? "Domain" : "Area"}: ${esc(n)}</option>`).join("")}${CH.filter(c => CARDS.some(k => k[0] === c.n)).map(c => `<option value="${c.n}">Ch ${c.n}: ${esc(c.t)}</option>`).join("")}</select></label>
    <label class="inl"><input type="checkbox" data-due ${st.dueOnly ? "checked" : ""}> Only cards due</label><button data-shuf>Shuffle</button></div>
   <div class="bar thin" aria-hidden="true"><i data-bar></i></div><p class="mut small" data-stat aria-live="polite"></p>
   <div class="cardwrap"><div class="flip" data-flip tabindex="0" role="button" aria-label="Flip the card (Space or Enter)"><div class="face" data-front></div><div class="face b" data-back aria-hidden="true"></div></div>

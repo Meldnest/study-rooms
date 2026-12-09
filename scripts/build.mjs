@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { validateRoom } from "../js/roomspec.js";
+import { validateConcepts } from "../js/concepts.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CHECK_ONLY = process.argv.includes("--check");
@@ -38,6 +39,22 @@ for (const id of fs.readdirSync(roomsDir).sort()) {
   log(`${errors.length ? "✗" : "✓"} rooms/${id}  ${pack.title}  (${(pack.chapters || []).length} chapters, ${(pack.cards || []).length} cards, ${(pack.questions || []).length} questions)`);
 }
 if (!rooms.length) fail.push("No valid rooms found under rooms/.");
+
+// The shared concept map (rooms/concepts.json, docs/LIFELONG-LEARNING.md): errors fail the build; chapters in the
+// repo's rooms that name a concept the map doesn't have are warnings (team rooms are checked in Room Studio).
+const conceptsFile = path.join(roomsDir, "concepts.json");
+if (fs.existsSync(conceptsFile)) {
+  let reg = null;
+  try { reg = JSON.parse(fs.readFileSync(conceptsFile, "utf8")); } catch (e) { fail.push(`rooms/concepts.json is not valid JSON: ${e.message}`); }
+  if (reg) {
+    const { errors, warnings } = validateConcepts(reg);
+    errors.forEach(e => fail.push(`rooms/concepts.json: ${e}`)); warnings.forEach(w => log(`  warning  rooms/concepts.json: ${w}`));
+    const known = new Set((reg.concepts || []).map(c => c.id));
+    for (const r of rooms) { const pack = JSON.parse(fs.readFileSync(path.join(roomsDir, r.id, "room.json"), "utf8"));
+      for (const c of pack.chapters || []) for (const id of c.concepts || []) if (!known.has(id)) log(`  warning  rooms/${r.id}: chapter ${c.n} names unknown concept "${id}"`); }
+    log(`${errors.length ? "✗" : "✓"} rooms/concepts.json  ${(reg.concepts || []).length} concepts in ${(reg.areas || []).length} areas`);
+  }
+}
 if (fail.length) { console.error("\nBuild failed:\n" + fail.map(f => "  - " + f).join("\n")); process.exit(1); }
 const index = JSON.stringify({ rooms }, null, 1) + "\n";
 fs.writeFileSync(path.join(roomsDir, "index.json"), index);           // keep the committed copy in step for local use

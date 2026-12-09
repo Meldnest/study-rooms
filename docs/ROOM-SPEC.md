@@ -43,6 +43,31 @@ A **study room** is one exam or subject. Everything the app needs for a room liv
 }
 ```
 
+## Lifelong-learning sections (optional)
+
+Rooms built for lifelong learning add these fields; rooms without them render as before. The reasoning, the writing checklist and the exam lens are in [LIFELONG-LEARNING.md](LIFELONG-LEARNING.md).
+
+```jsonc
+{
+  "examLens": "optional",                 // exam weights, emphasised topics and practice exams only for learners going for the exam
+  "currentAsOf": "2026-12-09",            // when the dated sections were last checked
+  "chapters": [{
+    "n": 14, "title": "Processes", "domains": ["OPS"], "summary": "…", "points": ["…"], "examples": ["…"],
+    "concepts": ["linux.processes", "linux.signals"],      // ids from rooms/concepts.json this chapter teaches
+    "principles": ["…"],                                    // 2–4 first principles
+    "underTheHood": ["…"],                                  // 2–4 short paragraphs on the mechanism
+    "practice": [{ "title": "…", "predict": "…", "steps": "…", "explain": "…" }],   // predict, then check
+    "challenges": [{ "title": "…", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
+    "developments": [{ "title": "…", "date": "2026-05", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
+    "transfer": ["…"],                                      // where the same idea applies elsewhere
+    "deeper": [{ "title": "…", "url": "https://…", "note": "…" }]   // primary sources
+  }],
+  "questions": [{ "id": "q14-n1", "chapter": 14, "kind": "predict", "question": "…", "options": ["…"], "answer": 1, "explanation": "…" }]
+}
+```
+
+The validator checks that concept ids are well formed, that every development has a date and a source, and that sources and deeper links use https. The site build also checks `rooms/concepts.json` (unique ids, known prerequisites, no cycles).
+
 ## Rules the validator enforces
 
 | Errors (must fix before saving) | Warnings (saved, shown to admins) |

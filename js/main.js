@@ -14,6 +14,8 @@ import { stopSpeaking } from "./components/speech.js";
 import { icon } from "./components/page.js";
 import { Sync, syncLabel } from "./sync.js";
 import { readableAccent } from "./color.js";
+import { examLensOn, defaultObjectives } from "./lens.js";
+import { loadConcepts } from "./concepts.js";
 import { PAGES, ROOM_PAGES, APP_PAGES, GROUPS, TABS, parseHash, hashFor, argFor, paramsFor, tabOf, isAppPage } from "./nav.js";
 import { renderToday, renderWelcome } from "./views/today.js";
 import { renderProgress } from "./views/progress.js";
@@ -35,7 +37,7 @@ const lazy = (load, name) => async (el, ctx, params) => {
   catch (e) { console.warn(e); if (el.isConnected) el.innerHTML = `<p class="empty">This page couldn't load. Check your connection, then reload.</p>`; }
 };
 const VIEWS = { today: renderToday, progress: renderProgress, learn: renderLearn, listen: renderListen, resources: renderResourcesPage, cards: renderCards, quiz: renderQuiz, mock: renderMock, review: renderReview };
-const APP = { rooms: renderRooms, account: renderAccount, studio: lazy(() => import("./views/studio.js"), "renderStudio"), members: lazy(() => import("./views/members.js"), "renderMembers") };
+const APP = { concepts: lazy(() => import("./views/concepts.js"), "renderConcepts"), rooms: renderRooms, account: renderAccount, studio: lazy(() => import("./views/studio.js"), "renderStudio"), members: lazy(() => import("./views/members.js"), "renderMembers") };
 
 let catalog = { audio: [], resources: [] }, plan = [], route = "", where = { route: "", arg: "" }, pending = {}, lastInteract = Date.now(), entered = false, shown = false, pageTitle = "Study Rooms";
 const session = {
@@ -95,7 +97,7 @@ const ctx = {
   },
   // Start with the standard plan, without the four questions.
   quickStart() {
-    Store.s.profile = { level: "new", objectives: ["pass"], sessionMin: 25, mode: "mixed", createdAt: Date.now(), updatedAt: Date.now() };
+    Store.s.profile = { level: "new", objectives: defaultObjectives(), sessionMin: 25, mode: "mixed", createdAt: Date.now(), updatedAt: Date.now() };
     Store.save(true); plan = buildPlan(Store.s.profile, catalog.audio); paintChrome(); ctx.go("today");
     announce("Your study plan is ready. You can change it on Progress.");
   },
@@ -103,11 +105,17 @@ const ctx = {
   roomsChanged() { paintNav(); if (route === "rooms") render(true); },
 };
 
-async function openRoom(id, { stay = false } = {}) {
+// to: [route, params] opens a page in the room straight away (the concept map's "Learn it in" links); a room with
+// no plan yet gets the standard one, so the chapter opens instead of the welcome page.
+async function openRoom(id, { stay = false, to = null } = {}) {
   let pack;
   try { pack = await Rooms.get(id); } catch (e) { Prefs.set({ lastRoom: null }); announce("That room couldn't be opened."); return ctx.go("rooms"); }
   activate(pack, id);
   applyProfileDefaults(false);
+  if (to) {
+    if (!Store.s.profile) { Store.s.profile = { level: "new", objectives: defaultObjectives(), sessionMin: 25, mode: "mixed", createdAt: Date.now(), updatedAt: Date.now() }; Store.save(true); plan = buildPlan(Store.s.profile, catalog.audio); }
+    return ctx.go(to[0], to[1] || {});
+  }
   if (stay && ROOM_PAGES[parseHash(location.hash).route]) render(); else ctx.go("today");
 }
 
@@ -169,7 +177,7 @@ function navLink(r) {
   return `<li><a href="#${r}" data-nav="${r}">${icon(PAGES[r].icon)}<span>${esc(pageName(r))}</span>${due}</a></li>`;
 }
 function pagesShown(group) {
-  return group.pages.filter(r => r === "mock" ? PAPER_LIST.length > 0 : r === "studio" ? canStudio() : r === "members" ? canMembers() : true);
+  return group.pages.filter(r => r === "mock" ? PAPER_LIST.length > 0 && examLensOn() : r === "studio" ? canStudio() : r === "members" ? canMembers() : true);
 }
 function paintNav() {
   const gate = document.body.dataset.gate === "1", hasRoom = !!ROOM, ready = hasRoom && !!Store.s.profile, focus = ctx.isFocus();
@@ -275,6 +283,7 @@ async function boot() {
   applyTheme();
   try { if (await LLM.finishOpenRouter()) pending = {}; } catch (e) { console.warn(e); }
   await Rooms.init();
+  loadConcepts();            // the shared concept map, fetched once in the background
   Timer.init();
   setupPopover();
   window.addEventListener("hashchange", () => render());

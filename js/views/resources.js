@@ -7,9 +7,11 @@ import { renderCheats } from "./cheats.js";
 import { renderResources } from "../components/resource-list.js";
 import { RESOURCE_TABS } from "../nav.js";
 import { esc } from "../util.js";
+import { examLensOn } from "../lens.js";
 
 const LAST = "sr3:last:resources-tab";
-const hasFocus = () => !!(ROOM.exam || ROOM.hotTopics?.items?.length || Object.keys(DOM).length);
+// Exam focus is part of the exam lens: lifelong rooms show it only to learners going for the exam.
+const hasFocus = () => examLensOn() && !!(ROOM.exam || ROOM.hotTopics?.items?.length || Object.keys(DOM).length);
 
 export function renderResourcesPage(el, ctx, params = {}) {
   const tabs = RESOURCE_TABS.filter(([k]) => k === "cheats" ? CHEAT.length > 0 : k === "focus" ? hasFocus() : true)
@@ -19,7 +21,7 @@ export function renderResourcesPage(el, ctx, params = {}) {
   try { sessionStorage.setItem(LAST, tab); } catch (e) {}
   const name = tabs.find(([k]) => k === tab)[1];
   ctx.title(`${name} · Resources`);
-  el.innerHTML = `${pageHead({ title: "Resources", eyebrow: ROOM.title, lead: "Reference material for this room: the essentials to know cold, what the exam covers, and links worth your time." })}
+  el.innerHTML = `${pageHead({ title: "Resources", eyebrow: ROOM.title, lead: examLensOn() ? "Reference material for this room: the essentials to know cold, what the exam covers, and links worth your time." : "Reference material for this room: the essentials to know cold and links worth your time." })}
    <nav class="subtabs" aria-label="Resources">${tabs.map(([k, t]) => `<a href="#resources/${k}"${k === tab ? ' aria-current="page"' : ""}>${esc(t)}</a>`).join("")}</nav>
    <div data-pane></div>`;
   const pane = el.querySelector("[data-pane]");

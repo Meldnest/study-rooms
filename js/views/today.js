@@ -5,7 +5,8 @@ import { CH, CARDS, QS, PAPER_LIST, ROOM } from "../room.js";
 import { Store, Prefs } from "../store.js";
 import { Review } from "../review.js";
 import { nextItems, sessionPlan, planProgress } from "../learnwith.js";
-import { readiness } from "../mastery.js";
+import { readiness, overallMastery } from "../mastery.js";
+import { examLensOn } from "../lens.js";
 import { esc, pct, mins, plural } from "../util.js";
 import { pageHead, itemRow, levelName } from "../components/page.js";
 import { mountPath } from "./path.js";
@@ -36,7 +37,7 @@ export function renderToday(el, ctx) {
     ${hero ? `<div class="row"><button class="pri lg" data-go="${esc(hero.id)}">Start</button><button data-startfocus>Start in Focus mode</button></div>` : filter !== "mixed" ? `<div class="row"><button data-filter="mixed">Show everything</button></div>` : ""}
     ${resume.length ? `<p class="small resume">Pick up where you left off: ${resume.join(" · ")}</p>` : ""}</div>
    <dl class="stats nofocus" aria-label="This room at a glance">
-    <div><dt>Readiness</dt><dd>${pct(readiness())}</dd></div><div><dt>Plan</dt><dd>${prog.done}/${prog.total}</dd></div>
+    <div><dt>${examLensOn() ? "Readiness" : "Mastery"}</dt><dd>${pct(examLensOn() ? readiness() : overallMastery())}</dd></div><div><dt>Plan</dt><dd>${prog.done}/${prog.total}</dd></div>
     <div><dt>Streak</dt><dd>${plural(streak, "day")}</dd></div><div><dt>Today</dt><dd>${mins(Store.timeToday())}</dd></div></dl>
   </section>
   <section class="panel" aria-labelledby="h-sess">

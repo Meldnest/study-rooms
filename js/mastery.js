@@ -19,6 +19,11 @@ export function domMastery(d) {
   const cs = CH.filter(c => c.d.includes(d) && isCoreChapter(c.n));
   return cs.length ? cs.reduce((s, c) => s + chMastery(c.n), 0) / cs.length : 0;
 }
+// Plain average over the room's core chapters, 0..1: what Today and Progress show when the exam lens is off.
+export function overallMastery() {
+  const cs = CH.filter(c => isCoreChapter(c.n));
+  return cs.length ? cs.reduce((s, c) => s + chMastery(c.n), 0) / cs.length : 0;
+}
 // Exam-weighted readiness, 0..1.
 export function readiness() {
   const tot = Object.values(DOM).reduce((s, [, w]) => s + w, 0) || 1;
