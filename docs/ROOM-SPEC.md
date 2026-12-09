@@ -60,13 +60,16 @@ Rooms built for lifelong learning add these fields; rooms without them render as
     "challenges": [{ "title": "…", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
     "developments": [{ "title": "…", "date": "2026-05", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
     "transfer": ["…"],                                      // where the same idea applies elsewhere
-    "deeper": [{ "title": "…", "url": "https://…", "note": "…" }]   // primary sources
+    "deeper": [{ "title": "…", "url": "https://…", "note": "…" }],  // primary sources
+    "figures": [{ "id": "f14-1", "kind": "flow", "title": "…", "nodes": [{ "label": "…", "note": "…" }] }],      // drawn diagrams
+    "activities": [{ "id": "a14-1", "type": "dragwords", "title": "…", "text": "… [[answer]] …" }],               // H5P activities
+    "scenarios": [{ "id": "s14-1", "title": "…", "brief": "…", "start": "a", "nodes": { "a": { "text": "…", "choices": [] } } }]   // incidents
   }],
   "questions": [{ "id": "q14-n1", "chapter": 14, "kind": "predict", "question": "…", "options": ["…"], "answer": 1, "explanation": "…" }]
 }
 ```
 
-The validator checks that concept ids are well formed, that every development has a date and a source, and that sources and deeper links use https. The site build also checks `rooms/concepts.json` (unique ids, known prerequisites, no cycles).
+Figures, activities and incidents, with every kind and rule: [ENGAGEMENT.md](ENGAGEMENT.md). The validator checks that concept ids are well formed, that every development has a date and a source, and that sources and deeper links use https. The site build also checks `rooms/concepts.json` (unique ids, known prerequisites, no cycles).
 
 ## Rules the validator enforces
 

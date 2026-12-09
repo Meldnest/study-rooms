@@ -1,7 +1,8 @@
 // Learn: one chapter at a time (#learn/<n>). Lifelong rooms (docs/LIFELONG-LEARNING.md) teach from first principles:
-// summary, what the chapter builds on, first principles, how it works underneath, key points, predict-then-check
-// experiments, work scenarios, today's operational challenges, what's changing, where else the idea applies, what it
-// leads to, then audio, deeper sources and the lab. Rooms without those sections show only what they have.
+// summary, what the chapter builds on, first principles, how it works underneath (with figures), key points,
+// predict-then-check experiments, work scenarios, interactive activities, today's operational challenges, an incident
+// to work, what's changing, where else the idea applies, what it leads to, then audio, deeper sources and the lab.
+// Rooms without those sections show only what they have. Activities, figures and incidents: docs/ENGAGEMENT.md.
 // The chapter's flashcards and quiz and the way on to the next chapter end the page; the chapter list sits beside it.
 import { CH, CARDS, QS, DOM, LAB_CH, ROOM, label } from "../room.js";
 import { speakButton, bindSpeak, chapterText } from "../components/speech.js";
@@ -14,6 +15,7 @@ import { chMastery } from "../mastery.js";
 import { examLensOn } from "../lens.js";
 import { loadConcepts, conceptMastery, prerequisitesOf, dependentsOf, whereTaught, MASTERED } from "../concepts.js";
 import { gatherRooms, progressFor } from "../conceptdata.js";
+import { figuresHTML, activitiesHTML, scenariosHTML, bindEngage } from "../components/engage.js";
 import { esc, md, pct, copyText, announce, DAY } from "../util.js";
 
 const lastCh = () => Prefs.get().lastCh?.[Store.roomId];
@@ -54,11 +56,13 @@ export function renderLearn(el, ctx, params = {}) {
    ${speakButton(c)}<p>${md(c.s)}</p>
    ${c.k.length ? `<div class="clinks" data-builds aria-live="polite"></div>` : ""}
    ${section("First principles", L.principles.length ? `<ol class="principles">${L.principles.map(x => `<li>${md(x)}</li>`).join("")}</ol>` : "")}
-   ${section("How it works underneath", L.underTheHood.map(x => `<p>${md(x)}</p>`).join(""))}
+   ${section(L.underTheHood.length ? "How it works underneath" : "See how it fits together", L.underTheHood.map(x => `<p>${md(x)}</p>`).join("") + figuresHTML(L.figures))}
    ${c.p.length ? `<h2>${lens ? "Key points for the exam" : "Key points"}</h2><ul>${c.p.map(x => `<li>${md(x)}</li>`).join("")}</ul>` : ""}
    ${section("Try it: predict, then check", practice)}
    ${c.c.length ? `<h2>${esc(label("examples", "Examples"))}</h2>${c.c.map(x => codeBlock(x)).join("")}` : ""}
+   ${section("Check your mental model", activitiesHTML(L.activities), "acts")}
    ${section("Operational challenges today", challenges)}
+   ${section("Work the incident", scenariosHTML(L.scenarios), "scens")}
    ${section("What's changing", devs)}
    ${section("Apply it elsewhere", L.transfer.length ? `<ul>${L.transfer.map(x => `<li>${md(x)}</li>`).join("")}</ul>` : "")}
    ${c.k.length ? `<div class="clinks" data-leads aria-live="polite"></div>` : ""}
@@ -73,6 +77,7 @@ export function renderLearn(el, ctx, params = {}) {
      ${next ? `<a class="btn${st.done ? " pri" : ""}" href="#learn/${next.n}" aria-label="Next chapter: ${esc(next.t)}">${next.n}. ${esc(next.t)} →</a>` : `<a class="btn" href="#today">Back to Today</a>`}</div></div>
   </article></div>`;
   bindPlayers(el, ctx.catalog.audio); bindSpeak(el, n => chapterText(CH.find(x => x.n === n)));
+  bindEngage(el, { roomId: ROOM.id, activities: L.activities, scenarios: L.scenarios });
   if (c.k.length) paintConcepts(el, c);
   el.addEventListener("click", e => {
     const b = e.target.closest("button,a[data-open]"); if (!b) return;

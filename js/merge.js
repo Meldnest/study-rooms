@@ -35,6 +35,7 @@ export function mergeState(a, b) {
       return o;
     }),
     resources: byKey(a.resources, b.resources, (x, y) => newer(x, y, r => r.openedAt)),
+    acts: byKey(a.acts, b.acts, (x, y) => ({ ...newer(x, y, r => r.at), best: Math.max(x.best || 0, y.best || 0) })),
     custom: unionBy(a.custom, b.custom, r => r.id),
     timeDev: byKey(a.timeDev, b.timeDev, (x, y) => byKey(x, y, (s, t) => Math.max(s, t))),
     days: { ...(a.days || {}), ...(b.days || {}) },

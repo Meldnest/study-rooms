@@ -9,6 +9,7 @@ import { domMastery, chMastery, readiness, overallMastery } from "../mastery.js"
 import { examLensOn, isLifelong } from "../lens.js";
 import { LEVELS, OBJECTIVES_FOR, MODES } from "../components/onboarding.js";
 import { pageHead, itemRow, levelName } from "../components/page.js";
+import { engageStats } from "../components/engage.js";
 import { esc, pct, mins, plural } from "../util.js";
 
 const day = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -16,12 +17,12 @@ const day = ts => new Date(ts).toLocaleDateString(undefined, { day: "numeric", m
 export function renderProgress(el, ctx) {
   const p = Store.s.profile, plan = ctx.plan(), pr = planProgress(plan), due = Review.due().length;
   const papers = PAPER_LIST.map(pm => { const s = Store.s.mocks.filter(m => m.paper === pm.id); return { pm, n: s.length, best: s.length ? Math.max(...s.map(m => m.score)) : null, last: s[s.length - 1] || null }; });
-  const objectives = OBJECTIVES_FOR(), lens = examLensOn();
+  const objectives = OBJECTIVES_FOR(), lens = examLensOn(), eg = engageStats(CH, Store.s.acts);
   el.innerHTML = `${pageHead({ title: "Progress", eyebrow: ROOM.title, lead: lens ? `How ready you are for ${examName()}, your results so far, and the plan behind your next steps.` : "How well you know this room's concepts, your results so far, and the plan behind your next steps.", actions: `<button data-plan>Change plan settings</button>` })}
   <dl class="stats" aria-label="Summary">
    <div><dt>${lens ? "Readiness" : "Mastery"}</dt><dd>${pct(lens ? readiness() : overallMastery())}</dd></div><div><dt>Plan steps done</dt><dd>${pr.done} of ${pr.total}</dd></div>
    <div><dt>Streak</dt><dd>${plural(Store.streakNow(), "day")}</dd></div><div><dt>This week</dt><dd>${mins(Store.timeWeek())}</dd></div>
-   <div><dt>Reviews due</dt><dd>${due}</dd></div></dl>
+   <div><dt>Reviews due</dt><dd>${due}</dd></div>${eg.total ? `<div><dt>Activities done</dt><dd>${eg.done} of ${eg.total}</dd></div>` : ""}${eg.scenarios.total ? `<div><dt>Incidents resolved well</dt><dd>${eg.scenarios.good} of ${eg.scenarios.total}</dd></div>` : ""}</dl>
   <p class="small mut">${lens ? "Readiness is exam-weighted: each domain's mastery counts by its share of the exam." : `Mastery is the average over the room's chapters; the <a href="#concepts">concept map</a> shows it per concept, across rooms.${isLifelong() && ROOM.exam ? ` Going for ${esc(examName())}? Add the goal "Pass ${esc(examName())}" under Change plan settings to see exam weights and practice exams.` : ""}`} Best streak ${plural(Store.streakBest(), "day")} · today ${mins(Store.timeToday())} · all time ${mins(Store.timeTotal())}.</p>
 
   <section class="panel" aria-labelledby="h-dom"><h2 id="h-dom">${lens ? "Readiness by exam domain" : "Mastery by area"}</h2>

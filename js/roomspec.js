@@ -1,3 +1,6 @@
+import { checkActivity } from "./activities.js";
+import { checkFigure } from "./figures.js";
+import { checkScenario } from "./scenarios.js";
 // Room pack specification "studyroom/1": validator, normaliser and the plain-text spec used in
 // LLM prompts and docs. Human-readable version: docs/ROOM-SPEC.md. JSON Schema: rooms/room.schema.json.
 export const SPEC = "studyroom/1";
@@ -6,6 +9,8 @@ const isStr = v => typeof v === "string" && v.trim().length > 0;
 const isArr = Array.isArray;
 // Lifelong-learning chapter sections (docs/LIFELONG-LEARNING.md). All optional; kept by normalizeRoom.
 export const LIFELONG_FIELDS = ["concepts", "principles", "underTheHood", "practice", "challenges", "developments", "transfer", "deeper"];
+// Interactive chapter sections (docs/ENGAGEMENT.md). Optional; kept by normalizeRoom.
+export const ENGAGE_FIELDS = ["activities", "figures", "scenarios"];
 export const QUESTION_KINDS = ["recall", "explain", "predict", "diagnose", "design"];
 const CONCEPT_ID = /^[a-z0-9]+(\.[a-z0-9]+(-[a-z0-9]+)*)+$/;
 
@@ -27,6 +32,15 @@ Top level (required unless marked optional):
 - labels (optional): wording overrides { lab, examples, cheats, cheatsShort, cheatsIntro, papers, papersIntro, hot, hotTag }
 - domains: 2-8 items { id: "A".."Z" or short code, name, weight: number, competencies: [string] }. Weights are % of the exam and should sum to 100.
 - chapters: 4-30 items { n: 1..N in order, title, domains: [domain ids], summary: 2-4 sentences, points: [3-8 key facts], examples: [optional code, commands or worked examples as plain text] }
+  Interactive sections (optional; ids unique across the room, lowercase a-z 0-9 -):
+    activities: [{ id, type, title, task?, explain?: why it matters, shown after an attempt, ... }] short exercises played with H5P. Mark gaps as [[answer]], with a hint [[answer::hint]].
+      type "dragwords": text with 2-10 [[gaps]], distractors?: [wrong words]. type "blanks": lines: [1-8 sentences with [[answer|alternative]] blanks the learner types].
+      type "markwords": task saying what to mark, text with 1-8 [[single-word]] answers to click. type "sequence": steps: [3-8 items in the right order].
+      type "summary": sets: [2-6 lists of 2-4 statements, the true one first].
+    figures: [{ id, kind, title, caption?, ... }] diagrams the app draws; any node may have note (tap to explain), sub (a second line), tone: accent|ok|warn|bad|muted.
+      kind "flow": nodes: [{ label }] 2-8, edges?: [labels], loop?: label. "cycle": nodes 3-6, center?. "stack": layers 2-9 top to bottom, boundary?: { after: n, label }, side?: { top, bottom }.
+      "tree": root: { label, children: [...] } up to 4 levels. "sequence": actors: [2-5 names], messages: [{ from, to, label, reply?: true }]. "segments": segments: [{ label, size }], scale?: { start, end }. "compare": columns: [{ title, items: [{ label }] }] 2-3.
+    scenarios: [{ id, title, brief, start, nodes: { stepId: { text, choices: [{ label, to, feedback? }] } or { text, end: "good"|"ok"|"bad", debrief } } }] branching incidents with no loops and at least one good ending.
   Lifelong-learning sections (optional, recommended): concepts: [ids from the shared concept map, e.g. "linux.processes"], principles: [2-4 first principles], underTheHood: [2-4 short paragraphs on how it works], practice: [{ title, predict, steps, explain }] experiments where the learner predicts before running, challenges: [{ title, body, sources?: [{ title, url }] }] today's operational challenges, developments: [{ title, date: "YYYY-MM", body, sources: [{ title, url }] }] what is changing, transfer: [where the same idea applies elsewhere], deeper: [{ title, url, note? }] primary sources
 - cards: flashcards { id: unique, chapter: n, front: question or term, back: answer, hot?: true for topics newly added or emphasised }
 - questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true, kind?: "recall"|"explain"|"predict"|"diagnose"|"design", domain?: the domain id it tests (default: its chapter's first domain), form?: e.g. "A" to hold it back for timed exam form A (it then appears only in that exam, never in quizzes) }
@@ -69,6 +83,13 @@ function checkLifelong(c, err, warn) {
   list("deeper", (x, j) => { if (!isStr(x.title) || !/^https:\/\//.test(x.url || "")) err(`${at}: deeper[${j}] needs a title and an https url.`); });
 }
 
+// Activities, figures and scenarios of one chapter. ids: every id used so far in the room.
+function checkEngage(c, err, warn, ids) {
+  const at = `Chapter ${c.n}`;
+  const list = (k, f) => { if (c[k] == null) return; if (!isArr(c[k])) return err(`${at}: ${k} must be a list.`); c[k].forEach(x => f(x, at, err, warn, ids)); };
+  list("activities", checkActivity); list("figures", checkFigure); list("scenarios", checkScenario);
+}
+
 // Returns { errors: [...], warnings: [...] }. A pack with errors must not be saved.
 export function validateRoom(p) {
   const E = [], W = [];
@@ -95,13 +116,14 @@ export function validateRoom(p) {
   const sum = p.domains.reduce((s, d) => s + (+d.weight || 0), 0);
   if (Math.abs(sum - 100) > 1) warn(`Domain weights add up to ${sum}, not 100. They will be scaled to 100.`);
 
-  const chs = new Set();
+  const chs = new Set(), engageIds = new Set();
   p.chapters.forEach((c, i) => {
     if (!Number.isInteger(c.n) || c.n < 1) err(`chapters[${i}].n must be a whole number ≥ 1.`); else if (chs.has(c.n)) err(`Duplicate chapter number ${c.n}.`); else chs.add(c.n);
     if (!isStr(c.title)) err(`Chapter ${c.n ?? i}: title is required.`);
     (c.domains || []).forEach(d => { if (!dom.has(d)) err(`Chapter ${c.n}: unknown domain "${d}".`); });
     if (!isArr(c.points) || !c.points.length) warn(`Chapter ${c.n}: no key points.`);
     checkLifelong(c, err, warn);
+    checkEngage(c, err, warn, engageIds);
   });
   const ids = new Set();
   const uniq = (id, what) => { if (!isStr(id)) err(`${what} needs an id.`); else if (ids.has(id)) err(`Duplicate id ${id}.`); else ids.add(id); };
@@ -168,7 +190,7 @@ export function normalizeRoom(p) {
   const sum = r.domains.reduce((s, d) => s + d.weight, 0);
   if (sum > 0 && Math.abs(sum - 100) > 1) r.domains.forEach(d => d.weight = Math.round(d.weight * 1000 / sum) / 10);
   r.chapters = (r.chapters || []).map((c, i) => ({ n: Number.isInteger(c.n) ? c.n : i + 1, title: c.title, domains: c.domains || [], summary: c.summary || "", points: c.points || [], examples: c.examples || [],
-    ...Object.fromEntries(LIFELONG_FIELDS.filter(k => c[k] != null).map(k => [k, c[k]])) }));
+    ...Object.fromEntries([...LIFELONG_FIELDS, ...ENGAGE_FIELDS].filter(k => c[k] != null).map(k => [k, c[k]])) }));
   const seen = new Set();
   const fixId = (x, prefix, i) => { let id = x.id && !seen.has(x.id) ? String(x.id) : `${prefix}${x.chapter}-${i}`; while (seen.has(id)) id += "x"; seen.add(id); return id; };
   r.cards = (r.cards || []).map((c, i) => ({ ...c, id: fixId(c, "c", i), chapter: +c.chapter }));
