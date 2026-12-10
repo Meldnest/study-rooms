@@ -10,7 +10,7 @@ export const ACTIVITY_TYPES = {
   dragwords: { library: "H5P.DragText 1.10", label: "Drag the words", task: "Drag the words into the gaps." },
   blanks: { library: "H5P.Blanks 1.14", label: "Fill in the blanks", task: "Type the missing words. Spelling and case count." },
   markwords: { library: "H5P.MarkTheWords 1.11", label: "Mark the words", task: "" },
-  sequence: { library: "H5P.SortParagraphs 0.11", label: "Put in order", task: "Put these in the order they happen." },
+  sequence: { library: "H5P.SortParagraphs 0.11", label: "Put in order", task: "Put these steps in the right order." },
   summary: { library: "H5P.Summary 1.10", label: "Build the summary", task: "Pick the true statement each time." },
 };
 export const ACTIVITY_ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
@@ -115,6 +115,8 @@ const escMark = s => escHTML(s).replace(/[*/:\\]/g, c => `&#${c.charCodeAt(0)};`
 const escStar = s => escHTML(s).replace(/\*/g, "&#42;");
 const plain = s => String(s ?? "").replace(/`([^`]+)`/g, "$1");
 const para = s => `<p>${inline(s)}</p>`;
+// A line with gaps, where a `code span` may contain a gap: escape the text, draw each gap, then turn `…` into <code>.
+const withCode = (s, gap, text = escHTML) => parseMarked(s).map(p => p.answers ? gap(p) : text(p.text)).join("").replace(/`([^`]+)`/g, "<code>$1</code>");
 
 export function compileActivity(a) {
   const T = ACTIVITY_TYPES[a.type], task = a.task || T.task;
@@ -129,7 +131,7 @@ export function compileActivity(a) {
     case "blanks":
       return { library: T.library, params: {
         text: para(task),
-        questions: a.lines.map(l => `<p>${parseMarked(l).map(p => p.answers ? `*${p.answers.map(escMark).join("/")}${p.hint ? ":" + escMark(p.hint) : ""}*` : inline(p.text).replace(/\*/g, "&#42;")).join("")}</p>`),
+        questions: a.lines.map(l => `<p>${withCode(l, p => `*${p.answers.map(x => escMark(x).replace(/`/g, "&#96;")).join("/")}${p.hint ? ":" + escMark(p.hint).replace(/`/g, "&#96;") : ""}*`, t => escHTML(t).replace(/\*/g, "&#42;"))}</p>`),
         behaviour: { enableRetry: true, enableSolutionsButton: true, enableCheckButton: true, autoCheck: false, caseSensitive: true, showSolutionsRequiresInput: true, separateLines: false, confirmCheckDialog: false, confirmRetryDialog: false, acceptSpellingErrors: false },
       } };
     case "markwords":
@@ -172,7 +174,7 @@ export function fallbackHTML(a) {
   const task = `<p class="small"><b>${escHTML(ACTIVITY_TYPES[a.type].label)}.</b> ${inline(a.task || ACTIVITY_TYPES[a.type].task)}</p>`;
   const reveal = (what, body) => `<details><summary>${escHTML(what)}</summary>${body}</details>`;
   const count = { n: 0 };
-  const gapText = s => parseMarked(s).map(p => p.answers ? `<span class="gap">(${++count.n})&nbsp;______</span>` : inline(p.text)).join("");
+  const gapText = s => withCode(s, () => `<span class="gap">(${++count.n})&nbsp;______</span>`);
   switch (a.type) {
     case "dragwords": {
       const g = gapsOf(a), bank = seeded([...g.map(x => x.answers[0]), ...(a.distractors || [])], a.id);
@@ -183,7 +185,7 @@ export function fallbackHTML(a) {
       return `${task}${a.lines.map(l => `<p>${gapText(l)}</p>`).join("")}${reveal("Show answers", `<ol>${all.map(x => `<li>${x.answers.map(escHTML).join(" or ")}</li>`).join("")}</ol>`)}`;
     }
     case "markwords":
-      return `${task}<p>${parseMarked(a.text).map(p => p.answers ? escHTML(p.answers[0]) : escHTML(p.text)).join("").replace(/\n/g, "<br>")}</p>${reveal("Show the words to mark", `<p>${gapsOf(a).map(x => `<code>${escHTML(x.answers[0])}</code>`).join(" ")}</p>`)}`;
+      return `${task}<p>${parseMarked(plain(a.text)).map(p => p.answers ? escHTML(p.answers[0]) : escHTML(p.text)).join("").replace(/\n/g, "<br>")}</p>${reveal("Show the words to mark", `<p>${gapsOf(a).map(x => `<code>${escHTML(x.answers[0])}</code>`).join(" ")}</p>`)}`;
     case "sequence":
       return `${task}<ul>${seeded(a.steps, a.id).map(s => `<li>${inline(s)}</li>`).join("")}</ul>${reveal("Show the order", `<ol>${a.steps.map(s => `<li>${inline(s)}</li>`).join("")}</ol>`)}`;
     case "summary":

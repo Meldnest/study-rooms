@@ -151,7 +151,7 @@ export function figureHTML(f) {
   switch (f.kind) {
     case "flow":
       body = `<ol class="fflow">${f.nodes.map((n, i) => `<li>${box(n, ctr)}</li>${i < f.nodes.length - 1 ? `<li class="farrow" aria-hidden="true"><span>${esc(f.edges?.[i] || "")}</span></li>` : ""}`).join("")}</ol>`
-        + (f.loop != null ? `<p class="floop" aria-hidden="true">↻ ${f.loop ? esc(f.loop) : `back to ${esc(plain(f.nodes[0].label))}`}</p>` : ""); break;
+        + (f.loop != null ? `<p class="floop" aria-hidden="true">↻ ${f.loop ? md(f.loop) : `back to ${esc(plain(f.nodes[0].label))}`}</p>` : ""); break;
     case "cycle": body = cycleSVG(f, ctr); break;
     case "stack": {
       const layers = f.layers.map((n, i) => `<li>${box(n, ctr, " flayer")}</li>${f.boundary?.after === i + 1 ? `<li class="fbound" aria-label="${esc(f.boundary.label)}"><span>${esc(f.boundary.label)}</span></li>` : ""}`).join("");

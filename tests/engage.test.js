@@ -45,6 +45,9 @@ test("activities compile to H5P markup with marker characters escaped", () => {
   const b = compileActivity({ id: "b", type: "blanks", title: "T", lines: ["See [[/etc/fstab|/etc/fstab.d::a file]] for <mounts> & `mount -a`, 2 * 3."] });
   assert.equal(b.params.questions[0], "<p>See *&#47;etc&#47;fstab/&#47;etc&#47;fstab.d:a file* for &lt;mounts&gt; &amp; <code>mount -a</code>, 2 &#42; 3.</p>");
   assert.equal(b.params.behaviour.caseSensitive, true);
+  const c = compileActivity({ id: "c", type: "blanks", title: "T", lines: ["Run `chmod [[640]] f` now."] });
+  assert.equal(c.params.questions[0], "<p>Run <code>chmod *640* f</code> now.</p>", "a code span may hold a blank");
+  assert.match(fallbackHTML({ id: "c", type: "blanks", title: "T", lines: ["Run `chmod [[640]] f` now."] }), /<code>chmod <span class="gap">\(1\)&nbsp;______<\/span> f<\/code>/);
   const m = compileActivity({ id: "m", type: "markwords", title: "T", task: "Mark", text: "a <b> [[KILL]] c\nnext line\n\nnew para" });
   assert.equal(m.params.textField, "<p>a &lt;b&gt; *KILL* c<br>next line</p><p>new para</p>");
   const s = compileActivity({ id: "s", type: "sequence", title: "T", steps: ["one `x`", "two", "three"] });
