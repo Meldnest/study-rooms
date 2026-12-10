@@ -97,10 +97,10 @@ Chapter reviews and flashcards share one schedule: 1, 3, 7, 21, 60, 180 and 365 
 ## Rollout
 
 1. **Pilot: Linux foundations.** LFCS and LFS203, plus the Linux and operating-principles areas of the concept map. Done.
-2. **Containers** (LFS253): builds on namespaces, control groups and filesystems.
+2. **Containers** (LFS253): builds on namespaces, control groups and filesystems. Done (team room, 10 December 2026).
 3. **Kubernetes** (CKA): builds on containers, networking and declarative desired state. Done: 21 Kubernetes concepts, all 17 chapters, with figures, activities and incidents.
-4. **Delivery** (LFS261, LFS267, LFS268): builds on version control, automation and change safety.
-5. **GitOps** (CAPA, CGOA): builds on Kubernetes controllers and desired state.
-6. **Kernel development** (LFD103): builds on the kernel, system calls and modules.
+4. **Delivery** (LFS261, LFS267, LFS268): builds on version control, automation and change safety. Done (team rooms, 10 December 2026).
+5. **GitOps** (CAPA, CGOA): builds on Kubernetes controllers and desired state. CAPA done (team room, 10 December 2026); CGOA follows.
+6. **Kernel development** (LFD103): builds on the kernel, system calls and modules. Done (team room, 10 December 2026).
 
 Each step adds its area to the concept map, then rebuilds the room in this format, with figures, activities and incidents ([ENGAGEMENT.md](ENGAGEMENT.md)).
