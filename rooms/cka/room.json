@@ -23,6 +23,8 @@
   "url": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
   "notes": "One free retake and two killer.sh sessions. kubernetes.io/docs is open during the exam. Kubernetes version reported as v1.35 in late 2026; confirm on the exam page."
  },
+ "examLens": "optional",
+ "currentAsOf": "2026-12-10",
  "course": {
   "name": "Kubernetes Fundamentals (LFS258)",
   "url": "https://trainingportal.linuxfoundation.org/learn/course/kubernetes-fundamentals-lfs258"
@@ -116,6 +118,120 @@
    "examples": [
     "source <(kubectl completion bash)\nalias k=kubectl\ncomplete -o default -F __start_kubectl k",
     "export do='--dry-run=client -o yaml'"
+   ],
+   "concepts": [
+    "ops.declarative-desired-state",
+    "k8s.api-objects"
+   ],
+   "principles": [
+    "Kubernetes is one idea repeated: you store desired state in an API, and controllers keep moving the real world towards it. Learn that loop once and every object makes sense.",
+    "Treat lab clusters as disposable: rebuild them from scripts so you can break things on purpose and recover without fear.",
+    "Ask the API, not your memory: `kubectl explain` and `--dry-run=client -o yaml` produce correct structure faster than recall, and they always match the version you are running.",
+    "Kubernetes moves fast (three minor releases a year, each supported for about fourteen months), so learn where release notes and deprecation guides live, not just today's flags."
+   ],
+   "underTheHood": [
+    "A cluster is a set of processes talking over HTTPS to one API server. kubectl reads your kubeconfig, sends REST requests (GET, POST, PATCH, DELETE) and formats the JSON that comes back as tables or YAML. `kubectl get pods -v=8` prints every request, which takes the mystery out of most of what kubectl does.",
+    "Nothing else is magic either: the scheduler, controllers, kubelets and add-ons are clients of the same API, watching for changes and writing their decisions back. That is why one tool, the API plus kubectl, can inspect and repair almost everything."
+   ],
+   "practice": [
+    {
+     "title": "See the HTTP behind kubectl",
+     "predict": "What does `kubectl get pods -v=8` reveal about how kubectl talks to the cluster, and where does `kubectl explain` get its answers?",
+     "steps": "kubectl get pods -v=8 2>&1 | grep -E 'GET|Response Status' | head -4\nkubectl get --raw /api/v1/namespaces/default/pods | head -c 300; echo\nkubectl explain pod.spec.containers.livenessProbe | head -20",
+     "explain": "kubectl sends an HTTPS GET to /api/v1/namespaces/default/pods and formats the JSON; `--raw` shows the same JSON directly. `kubectl explain` reads the schema from the API server itself, so it always matches the cluster's version, unlike a blog post."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Skills that age with every release",
+     "body": "Flags, API versions and defaults change each release, and deprecated beta APIs are removed in minor upgrades. Teams that learned by rote break on upgrade; teams that read `kubectl explain`, release notes and the deprecation guide adapt.",
+     "sources": [
+      {
+       "title": "Kubernetes deprecated API migration guide",
+       "url": "https://kubernetes.io/docs/reference/using-api/deprecation-guide/"
+      }
+     ]
+    },
+    {
+     "title": "Labs that drift from production",
+     "body": "A lab built by hand once is never rebuilt, so it hides what a fresh install would reveal. Script your lab (cloud-init, kubeadm configuration files) and rebuild it often."
+    }
+   ],
+   "developments": [
+    {
+     "title": "The CKA now covers Helm, Kustomize, CRDs and the Gateway API",
+     "date": "2025-02",
+     "body": "From 18 February 2025 the CKA includes installing components with Helm and Kustomize, CRDs and operators, extension interfaces (CRI, CNI, CSI), a highly available control plane and the Gateway API, which follows how clusters are really run now.",
+     "sources": [
+      {
+       "title": "Linux Foundation: CKA program changes (from 18 February 2025)",
+       "url": "https://training.linuxfoundation.org/certified-kubernetes-administrator-cka-program-changes/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "The same loop (store desired state, observe, act on the difference) runs thermostats, autopilots, Terraform and GitOps agents.",
+    "Generating structure from the system's own schema rather than from memory works for any API: OpenAPI specifications, `terraform providers schema`, `aws ... --generate-cli-skeleton`."
+   ],
+   "deeper": [
+    {
+     "title": "Kubernetes components",
+     "url": "https://kubernetes.io/docs/concepts/overview/components/"
+    },
+    {
+     "title": "Version skew policy",
+     "url": "https://kubernetes.io/releases/version-skew-policy/"
+    },
+    {
+     "title": "Borg, Omega and Kubernetes (ACM Queue)",
+     "url": "https://queue.acm.org/detail.cfm?id=2898444",
+     "note": "Where the design ideas came from."
+    }
+   ],
+   "figures": [
+    {
+     "id": "f1-1",
+     "kind": "cycle",
+     "title": "The loop behind every Kubernetes object",
+     "caption": "Learn this loop once and every object, built in or custom, makes sense.",
+     "center": "reconcile",
+     "nodes": [
+      {
+       "label": "desired state",
+       "sub": "what you applied",
+       "note": "Stored by the API server in etcd. Nothing has happened yet."
+      },
+      {
+       "label": "observe",
+       "sub": "watch the real world"
+      },
+      {
+       "label": "compare",
+       "sub": "desired versus actual",
+       "tone": "accent"
+      },
+      {
+       "label": "act",
+       "sub": "create, delete, patch",
+       "note": "Each controller writes its decision back to the API, which wakes the next controller."
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a1-1",
+     "type": "dragwords",
+     "title": "kubectl is just a client",
+     "text": "kubectl reads your [[kubeconfig]] to find the cluster and your credentials, then sends [[HTTPS]] requests to the API server. `kubectl [[explain]]` reads the schema from that same server, and `--dry-run=client -o [[yaml]]` turns an imperative command into a manifest you can edit.",
+     "distractors": [
+      "etcd",
+      "json",
+      "describe"
+     ],
+     "explain": "Generating and checking structure from the cluster itself beats memory, in the exam and on the job."
+    }
    ]
   },
   {
@@ -136,6 +252,130 @@
     "kubectl get nodes -o wide",
     "kubectl get pods -A",
     "kubectl explain pod.spec.containers"
+   ],
+   "concepts": [
+    "k8s.api-objects",
+    "k8s.controllers",
+    "k8s.pods"
+   ],
+   "principles": [
+    "Declare, don't instruct: you tell Kubernetes the state you want and controllers keep converging on it, so the system heals after failures you never wrote a script for.",
+    "Everything is an object in one API, and every component is a client of that API; only the API server talks to etcd.",
+    "Labels are the glue: controllers and Services find pods by label selectors, not by names, which is what lets pods come and go freely.",
+    "The pod, not the container, is the unit of scheduling: its containers share a network namespace and volumes, and they live and die together on one node."
+   ],
+   "underTheHood": [
+    "When you apply a Deployment, the API server authenticates you, checks RBAC and admission, then stores the object in etcd. Nothing runs yet. The Deployment controller sees the new object through a watch and creates a ReplicaSet; the ReplicaSet controller creates pod objects; the scheduler sees pods with no node and assigns them; each node's kubelet sees pods bound to it and asks the container runtime to start them.",
+    "Each step is an independent control loop that reads desired state and writes its decision back to the API. When a node dies, nobody reruns a script: the ReplicaSet controller simply sees fewer ready pods than desired and creates more. `ownerReferences` record who created what, which is also how deleting a Deployment cleans up its children."
+   ],
+   "practice": [
+    {
+     "title": "Watch the chain of controllers",
+     "predict": "You create a Deployment with two replicas. Which objects appear, in what order, and who creates each one?",
+     "steps": "kubectl create deployment web --image=nginx --replicas=2\nkubectl get events --sort-by=.lastTimestamp | tail -8\nkubectl get deploy,rs,pods -l app=web\nkubectl get pod -l app=web -o jsonpath='{.items[0].metadata.ownerReferences[0].kind}'; echo",
+     "explain": "The events show the deployment controller scaling a ReplicaSet, the ReplicaSet controller creating pods, the scheduler assigning them and the kubelets pulling and starting containers. Each pod's owner is the ReplicaSet, whose owner is the Deployment."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Changing production by hand",
+     "body": "Imperative fixes (`kubectl edit`, `kubectl scale`) drift from what is in Git and are undone by the next deployment, or kept by nobody. Treat manifests in version control as the source of truth and change them there."
+    },
+    {
+     "title": "Treating pods as pets",
+     "body": "Pods get new names and IP addresses whenever they are replaced. Anything that hard-codes a pod IP or relies on a pod's local disk breaks at the first reschedule; use Services, volumes and controllers instead."
+    }
+   ],
+   "transfer": [
+    "Labels and selectors are loose coupling, the same idea as tags in cloud consoles, Prometheus label matchers and service discovery in Consul.",
+    "Owner references with garbage collection are reference counting at cluster scale."
+   ],
+   "deeper": [
+    {
+     "title": "Objects in Kubernetes",
+     "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/"
+    },
+    {
+     "title": "Controllers",
+     "url": "https://kubernetes.io/docs/concepts/architecture/controller/"
+    },
+    {
+     "title": "Large-scale cluster management at Google with Borg",
+     "url": "https://research.google/pubs/large-scale-cluster-management-at-google-with-borg/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f2-1",
+     "kind": "sequence",
+     "title": "From `kubectl apply` to a running pod",
+     "caption": "Nobody calls anybody: every component watches the API and writes its decision back.",
+     "actors": [
+      "kubectl",
+      "API server",
+      "controllers",
+      "scheduler",
+      "kubelet"
+     ],
+     "messages": [
+      {
+       "from": "kubectl",
+       "to": "API server",
+       "label": "apply Deployment",
+       "note": "Authenticated, authorised, admitted, then stored in etcd. Nothing runs yet."
+      },
+      {
+       "from": "API server",
+       "to": "controllers",
+       "label": "watch: new Deployment",
+       "reply": true
+      },
+      {
+       "from": "controllers",
+       "to": "API server",
+       "label": "create ReplicaSet, then pods",
+       "note": "Two controllers, two hops: Deployment to ReplicaSet, ReplicaSet to pods."
+      },
+      {
+       "from": "API server",
+       "to": "scheduler",
+       "label": "watch: pods with no node",
+       "reply": true
+      },
+      {
+       "from": "scheduler",
+       "to": "API server",
+       "label": "bind each pod to a node"
+      },
+      {
+       "from": "API server",
+       "to": "kubelet",
+       "label": "watch: pod bound to me",
+       "reply": true
+      },
+      {
+       "from": "kubelet",
+       "to": "API server",
+       "label": "status: Running, Ready",
+       "note": "The kubelet starts containers through the runtime and reports back."
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a2-1",
+     "type": "sequence",
+     "title": "Who does what after `kubectl apply`",
+     "steps": [
+      "The API server authenticates, authorises and admits the Deployment, then stores it",
+      "The Deployment controller creates a ReplicaSet",
+      "The ReplicaSet controller creates the pods",
+      "The scheduler binds each pod to a node",
+      "Each kubelet starts its pod's containers and reports their status"
+     ],
+     "explain": "If something is stuck, the last step that happened tells you which component to look at."
+    }
    ]
   },
   {
@@ -159,6 +399,189 @@
     "kubeadm token create --print-join-command",
     "sudo kubeadm upgrade plan && sudo kubeadm upgrade apply v1.35.1",
     "ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \\\n  --cacert=/etc/kubernetes/pki/etcd/ca.crt \\\n  --cert=/etc/kubernetes/pki/etcd/server.crt \\\n  --key=/etc/kubernetes/pki/etcd/server.key \\\n  snapshot save /opt/etcd-backup.db"
+   ],
+   "concepts": [
+    "k8s.cluster-lifecycle",
+    "k8s.etcd",
+    "linux.pki-tls"
+   ],
+   "principles": [
+    "A cluster is certificates and processes: kubeadm's real job is to create a certificate authority, issue certificates for every component, and write static pod manifests and kubeconfig files.",
+    "Nodes depend on the Linux underneath: the runtime and the kubelet must agree on the cgroup driver, the kernel must forward packets, and bridged traffic must pass through netfilter.",
+    "Upgrade one minor version at a time, control plane before nodes, because each component only promises to work within a small version skew of the API server.",
+    "An etcd snapshot is the cluster: take it on a schedule, store it off the node, and rehearse restoring it."
+   ],
+   "underTheHood": [
+    "`kubeadm init` runs phases you can also run one by one: preflight checks, certificates in /etc/kubernetes/pki, kubeconfig files for the admin, controller manager, scheduler and kubelet, and static pod manifests in /etc/kubernetes/manifests, which the kubelet then starts. It finishes by uploading its configuration, creating a bootstrap token and installing CoreDNS and kube-proxy.",
+    "Joining uses a short-lived bootstrap token to prove the node may join, and the hash of the CA's public key to prove the node is talking to the right cluster. The kubelet then requests its own client certificate through a CertificateSigningRequest, which is approved automatically for bootstrap tokens.",
+    "kubeadm's component certificates last a year and its CAs ten. `kubeadm upgrade apply` renews them, which is one reason clusters that are never upgraded fail on their first birthday; `kubeadm certs check-expiration` shows the dates."
+   ],
+   "practice": [
+    {
+     "title": "When do the certificates expire?",
+     "predict": "On a kubeadm cluster built eight months ago, what will `kubeadm certs check-expiration` show, and what happens on the day the certificates expire?",
+     "steps": "sudo kubeadm certs check-expiration\nsudo openssl x509 -noout -enddate -in /etc/kubernetes/pki/apiserver.crt\nsudo ls /etc/kubernetes/pki /etc/kubernetes/manifests",
+     "explain": "Component certificates show about four months left and the CAs about nine years. On expiry, components can no longer authenticate to each other and kubectl is refused. Renew with `kubeadm certs renew all` and restart the control-plane static pods, or simply upgrade regularly, which renews them."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Clusters that stop on their first birthday",
+     "body": "kubeadm certificates expire after a year. Clusters that are never upgraded suddenly refuse every request; the fix is quick only if someone knows to run `kubeadm certs renew` and restart the control plane. Monitor expiry like any other certificate."
+    },
+    {
+     "title": "Nodes still on cgroup v1",
+     "body": "Kubernetes has moved to cgroup v2: from v1.35 nodes must run cgroup v2 unless the kubelet is explicitly overridden, and that override is due to go. Old distributions and custom node images need checking before the next upgrade.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.35 sneak peek: deprecations and removals",
+       "url": "https://kubernetes.io/blog/2025/11/26/kubernetes-v1-35-sneak-peek/"
+      },
+      {
+       "title": "Kubernetes v1.37 sneak peek",
+       "url": "https://kubernetes.io/blog/2026/07/31/kubernetes-v1-37-sneak-peek/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "etcd v3.6: the first new minor release in four years",
+     "date": "2025-05",
+     "body": "etcd v3.6.0 removed the option to run the old v2 store, added full downgrade support and cut memory use, and arrived as etcd became a Kubernetes SIG. etcd upgrades now come with a documented way back.",
+     "sources": [
+      {
+       "title": "Announcing etcd v3.6.0",
+       "url": "https://etcd.io/blog/2025/announcing-etcd-3.6/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Swapping a short-lived bootstrap credential for a long-lived identity is how cloud instances join fleets, how SPIFFE issues workload identities and how laptops enrol in device management.",
+    "Upgrading one step at a time under a skew policy is how databases, protocols and APIs stay compatible while parts change at different speeds."
+   ],
+   "deeper": [
+    {
+     "title": "Creating a cluster with kubeadm",
+     "url": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/"
+    },
+    {
+     "title": "Upgrading kubeadm clusters",
+     "url": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/"
+    },
+    {
+     "title": "Certificate management with kubeadm",
+     "url": "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/"
+    },
+    {
+     "title": "Operating etcd clusters for Kubernetes",
+     "url": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f3-1",
+     "kind": "flow",
+     "title": "`kubeadm init`, phase by phase",
+     "caption": "Each phase can be run on its own: `kubeadm init phase --help` lists them.",
+     "nodes": [
+      {
+       "label": "preflight",
+       "sub": "swap, ports, runtime, kernel settings"
+      },
+      {
+       "label": "certificates",
+       "sub": "/etc/kubernetes/pki",
+       "note": "A CA plus a certificate for every component. Component certificates last a year.",
+       "tone": "accent"
+      },
+      {
+       "label": "kubeconfig files",
+       "sub": "admin, kubelet, scheduler, controller manager"
+      },
+      {
+       "label": "static pod manifests",
+       "sub": "/etc/kubernetes/manifests",
+       "note": "The kubelet starts the control plane from these files."
+      },
+      {
+       "label": "bootstrap token and add-ons",
+       "sub": "CoreDNS, kube-proxy",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a3-1",
+     "type": "sequence",
+     "title": "Upgrade a kubeadm control-plane node",
+     "steps": [
+      "Upgrade the kubeadm package to the target version",
+      "Run `kubeadm upgrade plan`",
+      "Run `kubeadm upgrade apply` with the new version",
+      "Drain the node",
+      "Upgrade kubelet and kubectl, then restart the kubelet",
+      "Uncordon the node"
+     ],
+     "explain": "kubeadm first, because it drives the upgrade; the kubelet last, because it runs everything else. One minor version at a time."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s3-1",
+     "title": "The cluster that forgot its birthday",
+     "brief": "At 09:12 every kubectl command fails with 'x509: certificate has expired or is not yet valid'. The cluster was built with kubeadm almost exactly a year ago and never upgraded.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "What do you check first?",
+       "choices": [
+        {
+         "label": "On a control-plane node: `sudo kubeadm certs check-expiration`.",
+         "to": "b",
+         "feedback": "It lists every kubeadm-managed certificate and its expiry date."
+        },
+        {
+         "label": "Rebuild the cluster from scratch tonight.",
+         "to": "bad",
+         "feedback": "The workloads are still running; rebuilding throws away a recoverable cluster."
+        }
+       ]
+      },
+      "b": {
+       "text": "Every component certificate expired this morning; the CAs are fine until 2035.",
+       "choices": [
+        {
+         "label": "`sudo kubeadm certs renew all`, restart the control-plane static pods, refresh admin.conf, then verify.",
+         "to": "good"
+        },
+        {
+         "label": "Copy an old admin.conf from a backup and carry on.",
+         "to": "bad2",
+         "feedback": "The old client certificate expired too, and the components still can't talk to each other."
+        }
+       ]
+      },
+      "good": {
+       "text": "The API answers again. You add expiry monitoring and schedule regular upgrades, which renew the certificates as a side effect.",
+       "end": "good",
+       "debrief": "kubeadm component certificates last a year. Renew them (or upgrade regularly) and watch expiry like any other certificate."
+      },
+      "bad": {
+       "text": "A day of rebuilding, restoring and redeploying, for a problem that took ten minutes to fix.",
+       "end": "bad",
+       "debrief": "Read the error: it names the problem, and the fix is in place."
+      },
+      "bad2": {
+       "text": "kubectl still fails, and the scheduler and controller manager stay disconnected.",
+       "end": "bad",
+       "debrief": "Every certificate kubeadm issued expired together; renew them all."
+      }
+     }
+    }
    ]
   },
   {
@@ -183,6 +606,124 @@
     "sudo crictl ps -a",
     "sudo journalctl -u kubelet -f",
     "kubectl -n kube-system get pods -o wide"
+   ],
+   "concepts": [
+    "k8s.control-plane",
+    "k8s.pods",
+    "k8s.cni",
+    "containers.runtimes"
+   ],
+   "principles": [
+    "Every component is a client of the API server and works on its own: if the scheduler stops, running pods keep running; only new decisions wait.",
+    "The kubelet is the node's controller: it makes the containers on its node match the pods bound to it, and it can run static pods from files with no API server at all, which is how kubeadm runs the control plane.",
+    "Kubernetes defines interfaces, not implementations: CRI for runtimes, CNI for networks, CSI for storage. Knowing which plug-in does what tells you where to look when something fails.",
+    "A pod is a set of Linux namespaces and cgroups: a sandbox (pause) container holds the network namespace and every container in the pod joins it."
+   ],
+   "underTheHood": [
+    "On a kubeadm control-plane node, the kubelet (a systemd service) watches /etc/kubernetes/manifests and runs kube-apiserver, etcd, kube-scheduler and kube-controller-manager as static pods. It also creates read-only mirror pods in the API so kubectl can see them, but editing the file is the only way to change them.",
+    "To start a pod, the kubelet calls the runtime over CRI (gRPC): create a sandbox with its network namespace, call the CNI plug-in to give it an interface and an IP address, then create and start each container in the sandbox. Init containers run in order first; native sidecars (init containers with `restartPolicy: Always`) start first and keep running beside the app.",
+    "Pod-to-pod traffic is the CNI's job: every pod gets a routable IP, and the plug-in uses routes, overlays (VXLAN, Geneve) or eBPF to deliver packets between nodes without NAT. Services are a separate layer on top."
+   ],
+   "practice": [
+    {
+     "title": "Stop the scheduler and watch what still works",
+     "predict": "You move kube-scheduler.yaml out of /etc/kubernetes/manifests. What happens to running pods, and to a pod you create next?",
+     "steps": "sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/\nkubectl -n kube-system get pods | grep scheduler\nkubectl run probe --image=nginx\nkubectl get pod probe -o wide\nsudo mv /tmp/kube-scheduler.yaml /etc/kubernetes/manifests/\nsleep 30; kubectl get pod probe -o wide",
+     "explain": "The kubelet stops the scheduler within seconds. Existing pods keep running, but the new pod stays Pending with no node and no scheduling events, because nothing is deciding. Put the file back and the pod is scheduled. Static pods are managed by files, not through the API."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Debugging a cluster whose API is down",
+     "body": "When the API server or etcd fails, kubectl is blind. Administrators need node-level skills: `crictl ps -a`, `crictl logs`, `journalctl -u kubelet` and reading the static pod manifests."
+    },
+    {
+     "title": "Runtime migrations",
+     "body": "Clusters moved from Docker (dockershim was removed in v1.24) to containerd or CRI-O, and are now moving from containerd 1.x to 2.x. Each move changes configuration files, cgroup settings and debugging tools, and node images lag behind."
+    }
+   ],
+   "developments": [
+    {
+     "title": "Native sidecar containers are stable",
+     "date": "2025-04",
+     "body": "Kubernetes v1.33 made sidecars stable: init containers with `restartPolicy: Always` start before the app, keep running beside it and stop after it, fixing start-up and shutdown ordering for proxies and log shippers.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.33 release announcement",
+       "url": "https://kubernetes.io/blog/2025/04/23/kubernetes-v1-33-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "A local agent that reconciles from a desired list, and keeps working when the central server is down, is how configuration-management agents and systemd itself behave.",
+    "Standard plug-in interfaces (CRI, CNI, CSI) are the same idea as POSIX, USB or the VFS: one contract, many implementations."
+   ],
+   "deeper": [
+    {
+     "title": "Static pods",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/static-pod/"
+    },
+    {
+     "title": "Container runtimes",
+     "url": "https://kubernetes.io/docs/setup/production-environment/container-runtimes/"
+    },
+    {
+     "title": "Cluster networking",
+     "url": "https://kubernetes.io/docs/concepts/cluster-administration/networking/"
+    },
+    {
+     "title": "Sidecar containers",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f4-1",
+     "kind": "flow",
+     "title": "How the kubelet starts a pod",
+     "caption": "Three interfaces at work: CRI for the runtime, CNI for the network, CSI for any volumes.",
+     "nodes": [
+      {
+       "label": "pod bound to this node",
+       "sub": "seen through a watch"
+      },
+      {
+       "label": "CRI: create the sandbox",
+       "sub": "pause container, network namespace",
+       "note": "The kubelet talks to containerd or CRI-O over gRPC."
+      },
+      {
+       "label": "CNI: interface and IP",
+       "sub": "the network plug-in",
+       "note": "If the CNI is missing or broken, pods stay ContainerCreating and the node may be NotReady.",
+       "tone": "accent"
+      },
+      {
+       "label": "pull images",
+       "sub": "ImagePullBackOff starts here"
+      },
+      {
+       "label": "init containers, then the rest",
+       "sub": "sidecars keep running",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a4-1",
+     "type": "blanks",
+     "title": "On the node",
+     "lines": [
+      "Static pod manifests live in [[/etc/kubernetes/manifests]].",
+      "List every container on the node, including stopped ones, with `crictl ps [[-a]]`.",
+      "Read the node agent's log with `journalctl -u [[kubelet]]`.",
+      "A native sidecar is an init container with `restartPolicy: [[Always]]`."
+     ],
+     "explain": "When the API is down, these are the tools that still work."
+    }
    ]
   },
   {
@@ -205,6 +746,119 @@
     "kubectl auth can-i create deployments -n dev --as=system:serviceaccount:dev:bot",
     "kubectl get --raw /api/v1/namespaces | head",
     "kubectl -v=8 get pods"
+   ],
+   "concepts": [
+    "k8s.api-objects",
+    "k8s.access-control"
+   ],
+   "principles": [
+    "The API is plain REST over HTTPS: resources are URLs grouped by API group and version, and kubectl is one client among many.",
+    "Every request is authenticated, then authorised, then passed through admission before anything is stored; most 'Forbidden' errors are authorisation, not authentication.",
+    "A kubeconfig is just a file of clusters, users and contexts; whoever holds its credentials is that user, so treat it like a private key.",
+    "API versions are promises: alpha can vanish, beta may change, v1 is stable, and deprecated versions are removed on a published schedule."
+   ],
+   "underTheHood": [
+    "`kubectl get deployments -n shop` becomes GET /apis/apps/v1/namespaces/shop/deployments. Core objects live under /api/v1, everything else under /apis/<group>/<version>. `kubectl api-resources` lists each resource with its group, short name and whether it is namespaced.",
+    "Watches keep the system live: a client lists objects, notes their resourceVersion, then opens a long-lived watch that streams every change after it. Controllers, kubelets and `kubectl get -w` all work this way. resourceVersion also gives optimistic concurrency: an update based on a stale version is rejected with a conflict.",
+    "Authentication can use client certificates (the CN is the user, O the groups), bearer tokens such as ServiceAccount tokens, or OIDC. On kubeadm clusters authorisation uses the Node and RBAC authorisers, and `kubectl auth can-i` asks exactly the question the API server will."
+   ],
+   "practice": [
+    {
+     "title": "Read what kubectl asks for",
+     "predict": "Which URL does `kubectl get deploy -n kube-system` call, and how does `kubectl auth can-i` reach its answer?",
+     "steps": "kubectl get deploy -n kube-system -v=6 2>&1 | grep -m1 GET\nkubectl api-resources --api-group=apps\nkubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:default:default\nkubectl auth can-i --list --as=system:serviceaccount:default:default | head",
+     "explain": "kubectl calls /apis/apps/v1/namespaces/kube-system/deployments. `auth can-i --as` sends an access review to the API server, which runs the real authorisers, so the answer is exactly what a request from that identity would get."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Leaked kubeconfig files",
+     "body": "Admin kubeconfigs with long-lived client certificates end up on laptops, CI systems and chat. A client certificate can't be revoked short of rotating the CA, so prefer short-lived OIDC or cloud identities for people and keep admin.conf for emergencies."
+    },
+    {
+     "title": "Removed API versions",
+     "body": "Each minor release can remove deprecated API versions, and manifests, charts and operators still using them fail on upgrade. Check against the deprecation guide before upgrading.",
+     "sources": [
+      {
+       "title": "Kubernetes deprecated API migration guide",
+       "url": "https://kubernetes.io/docs/reference/using-api/deprecation-guide/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "Fine-grained kubelet API authorisation is stable",
+     "date": "2026-04",
+     "body": "Kubernetes v1.36 made fine-grained authorisation of the kubelet's API stable, so agents such as monitoring can be granted specific kubelet endpoints instead of broad node proxy rights.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 release announcement",
+       "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Authenticate, authorise, admit is the shape of every serious API gateway, and of sudo: who are you, may you, does the request meet policy?",
+    "resourceVersion conflicts are optimistic locking, as with HTTP ETags and row versions in databases."
+   ],
+   "deeper": [
+    {
+     "title": "Kubernetes API concepts",
+     "url": "https://kubernetes.io/docs/reference/using-api/api-concepts/"
+    },
+    {
+     "title": "Controlling access to the Kubernetes API",
+     "url": "https://kubernetes.io/docs/concepts/security/controlling-access/"
+    },
+    {
+     "title": "Organising cluster access using kubeconfig files",
+     "url": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f5-1",
+     "kind": "flow",
+     "title": "The gates every API request passes",
+     "caption": "The error tells you which gate said no: 401, 403, or an admission message.",
+     "nodes": [
+      {
+       "label": "authentication",
+       "sub": "who are you? (certificate, token, OIDC)",
+       "note": "Fails with 401 Unauthorized."
+      },
+      {
+       "label": "authorisation",
+       "sub": "may you? (Node, RBAC)",
+       "note": "Fails with 403 Forbidden, naming the verb, resource and namespace.",
+       "tone": "accent"
+      },
+      {
+       "label": "mutating admission",
+       "sub": "defaults, injected settings"
+      },
+      {
+       "label": "validation and validating admission",
+       "sub": "schema, policies, Pod Security"
+      },
+      {
+       "label": "stored in etcd",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a5-1",
+     "type": "markwords",
+     "title": "Which gate said no?",
+     "task": "Mark the status code that shows authorisation, not authentication, failed.",
+     "text": "I1210 10:02:11 round_trippers.go:553] GET https://10.0.0.10:6443/apis/apps/v1/namespaces/shop/deployments [[403]] Forbidden in 12 milliseconds\nError from server (Forbidden): deployments.apps is forbidden: User \"jane\" cannot list resource \"deployments\" in API group \"apps\" in the namespace \"shop\"",
+     "explain": "401 would mean the API server didn't know who jane was. 403 means it knew and RBAC said no: look at her bindings, not her certificate."
+    }
    ]
   },
   {
@@ -227,6 +881,152 @@
     "kubectl create cronjob tick --image=busybox --schedule='*/5 * * * *' -- date",
     "kubectl autoscale deployment web --cpu-percent=70 --min=2 --max=6",
     "kubectl create pdb web-pdb --selector=app=web --min-available=1"
+   ],
+   "concepts": [
+    "k8s.workloads",
+    "k8s.autoscaling"
+   ],
+   "principles": [
+    "Choose the controller by the lifecycle you need: interchangeable replicas (Deployment), stable identity and storage (StatefulSet), one per node (DaemonSet), or run to completion (Job and CronJob).",
+    "Identity is a design decision: StatefulSet pods keep their names and volumes across restarts, which databases need and stateless services don't.",
+    "Autoscaling works only on honest numbers: the Horizontal Pod Autoscaler compares usage with requests, so missing or wrong requests mean wrong scaling.",
+    "Plan for voluntary disruption: PodDisruptionBudgets tell drains and upgrades how many replicas must stay up."
+   ],
+   "underTheHood": [
+    "A StatefulSet creates pods one at a time with ordinal names (db-0, db-1) and a PersistentVolumeClaim per pod from volumeClaimTemplates; a headless Service gives each a stable DNS name (db-0.db.ns.svc). Deleting the StatefulSet leaves the claims, so data survives by default.",
+    "The HPA runs a loop, every 15 seconds by default: desired replicas = ceil(current replicas \u00d7 current metric \u00f7 target). For CPU the metric is usage as a percentage of the pods' requests, read from metrics-server, so without requests the target is unknown and the HPA does nothing.",
+    "A Job counts successful completions and retries failed pods up to backoffLimit; a CronJob creates a Job per schedule tick, and concurrencyPolicy decides whether runs may overlap."
+   ],
+   "practice": [
+    {
+     "title": "Make the HPA show <unknown>",
+     "predict": "You autoscale a Deployment whose container has no CPU request. What does `kubectl get hpa` show, and what changes once you add a request?",
+     "steps": "kubectl create deployment burn --image=registry.k8s.io/hpa-example\nkubectl autoscale deployment burn --cpu-percent=50 --min=1 --max=5\nsleep 60; kubectl get hpa burn\nkubectl set resources deployment burn --requests=cpu=200m\nsleep 90; kubectl get hpa burn\nkubectl describe hpa burn | tail -5",
+     "explain": "Without a request the target shows <unknown>: usage can't be a percentage of nothing. With a request (and metrics-server running) it shows a real percentage. The events in `describe` say exactly what is missing."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Databases on bare StatefulSets",
+     "body": "Stateful services run well on Kubernetes only with operators that handle backups, failover and upgrades. Teams that run a database from a plain StatefulSet discover the hard parts, such as split brain and restores, during an incident."
+    },
+    {
+     "title": "Scaling on the wrong signal",
+     "body": "CPU-based scaling misses queue backlogs and latency and reacts slowly to bursts. Event-driven autoscalers such as KEDA scale on queue length or request rates instead.",
+     "sources": [
+      {
+       "title": "KEDA: Kubernetes event-driven autoscaling",
+       "url": "https://keda.sh/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "The HPA can scale to zero by default (beta)",
+     "date": "2026-08",
+     "body": "Kubernetes v1.37 turned on HPA scale-to-zero by default as a beta feature: with object or external metrics, idle workloads can drop to zero pods and come back when demand returns.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.37 release announcement",
+       "url": "https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Choosing a lifecycle (stateless replicas, stable members, one per host, batch) is the same choice as with VM scale sets, clustered databases, monitoring agents and cron.",
+    "Proportional control (desired = current \u00d7 metric \u00f7 target) is how thermostats and cruise control work, with the same risks of lag and overshoot."
+   ],
+   "deeper": [
+    {
+     "title": "StatefulSets",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    },
+    {
+     "title": "Horizontal Pod Autoscaling",
+     "url": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
+    },
+    {
+     "title": "Disruptions",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f6-1",
+     "kind": "tree",
+     "title": "Pick the controller by lifecycle",
+     "caption": "All of them create pods; they differ in identity, placement and when the work is done.",
+     "root": {
+      "label": "workload controllers",
+      "children": [
+       {
+        "label": "Deployment",
+        "sub": "stateless replicas",
+        "note": "Pods are cattle: any one can replace any other.",
+        "children": [
+         {
+          "label": "ReplicaSet",
+          "children": [
+           {
+            "label": "interchangeable pods"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "label": "StatefulSet",
+        "sub": "stable names and disks",
+        "note": "Needs a headless Service for stable DNS names.",
+        "tone": "accent",
+        "children": [
+         {
+          "label": "db-0, db-1, db-2",
+          "sub": "each with its own claim"
+         }
+        ]
+       },
+       {
+        "label": "DaemonSet",
+        "sub": "node agents",
+        "children": [
+         {
+          "label": "one pod per node"
+         }
+        ]
+       },
+       {
+        "label": "CronJob",
+        "sub": "scheduled batch",
+        "children": [
+         {
+          "label": "Job",
+          "children": [
+           {
+            "label": "pods that run to completion"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "activities": [
+    {
+     "id": "a6-1",
+     "type": "dragwords",
+     "title": "Match the workload to its controller",
+     "text": "Log shippers that must run on every node belong in a [[DaemonSet]]. A database whose members need stable names and their own disks belongs in a [[StatefulSet]]. A nightly report that runs to completion is a [[CronJob]], and a stateless web front end is a [[Deployment]].",
+     "distractors": [
+      "ReplicaSet",
+      "static pod"
+     ],
+     "explain": "Ask: does each copy need an identity, must one run everywhere, and does the work end?"
+    }
    ]
   },
   {
@@ -249,6 +1049,190 @@
     "kubectl rollout status deploy/web\nkubectl rollout history deploy/web",
     "kubectl rollout undo deploy/web --to-revision=1",
     "kubectl annotate deploy/web kubernetes.io/change-cause='bump to 1.28'"
+   ],
+   "concepts": [
+    "k8s.rollouts",
+    "k8s.workloads",
+    "ops.change-safety"
+   ],
+   "principles": [
+    "A rollout is a controlled replacement: new pods come up and pass readiness before old ones go, so a broken version stalls instead of taking everything down.",
+    "Readiness probes are the safety catch: a pod without one counts as ready as soon as it starts, and the rollout happily replaces working pods with broken ones.",
+    "Every change to the pod template is a new ReplicaSet and a new revision; rolling back is just scaling an older ReplicaSet up again.",
+    "Scaling is not a release: changing the replica count creates no revision, which is why autoscalers and rollouts can coexist."
+   ],
+   "underTheHood": [
+    "The Deployment controller hashes the pod template (the pod-template-hash label) and owns one ReplicaSet per distinct template. During a RollingUpdate it scales the new ReplicaSet up and the old one down within maxSurge (extra pods allowed) and maxUnavailable (pods that may be missing), both 25% by default.",
+    "Progress depends on readiness: only ready pods count as available. If new pods never become ready, the rollout stops, and after progressDeadlineSeconds (600 by default) the Deployment reports ProgressDeadlineExceeded. It does not roll back on its own.",
+    "`kubectl rollout undo` reapplies an older ReplicaSet's template; how far back you can go is revisionHistoryLimit (10 by default). `kubectl rollout pause` lets you batch several edits into one rollout."
+   ],
+   "practice": [
+    {
+     "title": "Watch a bad rollout stall",
+     "predict": "You update a four-replica Deployment to an image tag that doesn't exist. How many pods keep serving, and what does the Deployment report?",
+     "steps": "kubectl create deployment web --image=nginx:1.27 --replicas=4\nkubectl rollout status deployment web\nkubectl set image deployment web nginx=nginx:does-not-exist\nkubectl get pods -l app=web\nkubectl rollout status deployment web --timeout=60s\nkubectl rollout undo deployment web && kubectl rollout status deployment web",
+     "explain": "With maxSurge and maxUnavailable at 25% (one pod each), Kubernetes starts new pods that fail to pull and removes one old pod, then stops: three old pods keep serving. The rollout never completes; `undo` scales the old ReplicaSet back up."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Rollouts with no real health check",
+     "body": "Without readiness probes, or with probes that only check a port is open, broken releases roll out completely. Probes should test the application's ability to serve, and startup probes should cover slow starts so liveness probes don't kill them."
+    },
+    {
+     "title": "Progressive delivery",
+     "body": "Large teams rarely roll out to everyone at once: canaries, blue-green releases and automated analysis shift traffic gradually and roll back on metrics. Deployments are a building block, not the whole answer.",
+     "sources": [
+      {
+       "title": "Argo Rollouts documentation",
+       "url": "https://argoproj.github.io/argo-rollouts/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Surge and unavailability budgets are the same trade as blue-green versus rolling upgrades of VM fleets: spare capacity against risk.",
+    "A health check that gates promotion is how load balancers, staged package updates and CI pipelines stop bad changes spreading."
+   ],
+   "deeper": [
+    {
+     "title": "Deployments",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    },
+    {
+     "title": "Configure liveness, readiness and startup probes",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f7-1",
+     "kind": "sequence",
+     "title": "A rolling update, one step at a time",
+     "caption": "Four replicas, maxSurge 1 and maxUnavailable 1.",
+     "actors": [
+      "Deployment",
+      "new ReplicaSet",
+      "old ReplicaSet"
+     ],
+     "messages": [
+      {
+       "from": "Deployment",
+       "to": "new ReplicaSet",
+       "label": "scale up to 1 (maxSurge)"
+      },
+      {
+       "from": "new ReplicaSet",
+       "to": "Deployment",
+       "label": "1 pod Ready",
+       "note": "Readiness is the gate: if the new pod never becomes Ready, the rollout stops here.",
+       "reply": true
+      },
+      {
+       "from": "Deployment",
+       "to": "old ReplicaSet",
+       "label": "scale down to 3 (maxUnavailable)"
+      },
+      {
+       "from": "Deployment",
+       "to": "new ReplicaSet",
+       "label": "scale up to 2"
+      },
+      {
+       "from": "new ReplicaSet",
+       "to": "Deployment",
+       "label": "2 pods Ready",
+       "reply": true
+      },
+      {
+       "from": "Deployment",
+       "to": "old ReplicaSet",
+       "label": "scale down to 2"
+      },
+      {
+       "from": "Deployment",
+       "to": "Deployment",
+       "label": "repeat until old is 0",
+       "note": "The old ReplicaSet is kept at 0 replicas for rollback."
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a7-1",
+     "type": "summary",
+     "title": "Rollouts and rollbacks",
+     "sets": [
+      [
+       "Changing the pod template creates a new ReplicaSet and revision",
+       "Changing the replica count creates a new revision"
+      ],
+      [
+       "A rollout with failing readiness stalls; it doesn't roll back by itself",
+       "A failing rollout rolls back automatically after ten minutes"
+      ],
+      [
+       "`kubectl rollout undo` scales an earlier ReplicaSet back up",
+       "`kubectl rollout undo` restores the old images from a backup"
+      ]
+     ],
+     "explain": "Readiness probes and progress deadlines make bad releases visible; humans or tools decide to roll back."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s7-1",
+     "title": "Friday's release stalls",
+     "brief": "At 16:40 a new version of the orders service is rolling out. Ten minutes later, 2 of 8 pods run the new version, both 0/1 Ready, and `kubectl rollout status` is still waiting.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "What now?",
+       "choices": [
+        {
+         "label": "`kubectl describe pod` on a new pod: the readiness probe is failing with HTTP 500 on /healthz.",
+         "to": "b",
+         "feedback": "Find out why it's stuck before acting."
+        },
+        {
+         "label": "Delete the old pods so the new ones get the traffic.",
+         "to": "bad",
+         "feedback": "That replaces working pods with ones that fail readiness: a full outage."
+        }
+       ]
+      },
+      "b": {
+       "text": "The new version can't reach a database column it expects; the migration hasn't run. Six old pods still serve every request.",
+       "choices": [
+        {
+         "label": "`kubectl rollout undo deployment orders`, confirm it completes, and fix the release order on Monday.",
+         "to": "good"
+        },
+        {
+         "label": "Remove the readiness probe so the rollout can finish.",
+         "to": "bad2",
+         "feedback": "The rollout would complete with eight pods that can't serve orders."
+        }
+       ]
+      },
+      "good": {
+       "text": "The old ReplicaSet scales back to eight; nobody outside the team noticed.",
+       "end": "good",
+       "debrief": "Readiness stopped a broken release. Roll back first, find the cause after."
+      },
+      "bad": {
+       "text": "Every pod now fails readiness, the Service has no endpoints and orders stop.",
+       "end": "bad",
+       "debrief": "A stalled rollout is a safety catch doing its job; don't remove it."
+      },
+      "bad2": {
+       "text": "The rollout completes and every order fails with a database error.",
+       "end": "bad",
+       "debrief": "Probes are how Kubernetes knows a pod works; removing them hides the problem from the platform, not from users."
+      }
+     }
+    }
    ]
   },
   {
@@ -271,6 +1255,117 @@
     "helm install web bitnami/nginx -n web --create-namespace --set replicaCount=2",
     "helm list -A\nhelm get values web -n web\nhelm rollback web 1 -n web",
     "kubectl kustomize overlays/prod\nkubectl apply -k overlays/prod"
+   ],
+   "concepts": [
+    "k8s.packaging",
+    "delivery.infrastructure-as-code"
+   ],
+   "principles": [
+    "Manifests are code: package them so one definition deploys to every environment with only the differences spelled out.",
+    "Helm templates manifests and tracks releases (install, upgrade, rollback); Kustomize keeps plain YAML and layers patches on a base. Both end as ordinary manifests sent to the API.",
+    "Render before you apply: `helm template` and `kubectl kustomize` show exactly what will reach the cluster, which is what reviews and diffs should look at.",
+    "A chart is third-party code with cluster-wide reach: pin versions, check the source, and read what it creates (RBAC, CRDs, webhooks) before installing."
+   ],
+   "underTheHood": [
+    "Helm renders templates/ with values (the chart's values.yaml, overridden by -f files and --set), applies the result, and stores a release record, by default a Secret in the release's namespace, holding the rendered manifest and values. `helm rollback` reapplies an earlier record.",
+    "CRDs in a chart's crds/ directory are installed once and never upgraded or deleted by Helm, because removing a CRD deletes every object of that kind; many charts therefore manage CRDs separately.",
+    "Kustomize reads kustomization.yaml: resources (the base), then transformers such as namespace, namePrefix, labels and images, then patches. An overlay points at a base and adds its own changes, so production differs from staging by a short, reviewable file."
+   ],
+   "practice": [
+    {
+     "title": "See what a chart will do before it does it",
+     "predict": "Which kinds of objects will the chart create, and does it ask for cluster-wide permissions?",
+     "steps": "helm repo add podinfo https://stefanprodan.github.io/podinfo && helm repo update\nhelm show values podinfo/podinfo | head -20\nhelm template web podinfo/podinfo --set replicaCount=2 | grep -E '^kind:' | sort | uniq -c\nhelm template web podinfo/podinfo | grep -E 'kind: (ClusterRole|ClusterRoleBinding)' || echo 'no cluster-wide RBAC'",
+     "explain": "Rendering locally lists every object and shows whether the chart wants cluster-wide RBAC before anything touches the cluster. The same habit catches surprises in upgrades: diff the rendered output of the old and new versions."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Charts as a supply chain",
+     "body": "Public charts pull images and install RBAC, webhooks and CRDs with cluster-wide reach. Pin chart and image versions (ideally image digests), mirror what you depend on, and review the rendered output of every upgrade."
+    },
+    {
+     "title": "Template sprawl",
+     "body": "Charts with hundreds of values become impossible to reason about, and teams fork them. Many teams prefer Kustomize overlays, or render a chart once and patch it with Kustomize, to keep differences small and visible."
+    }
+   ],
+   "transfer": [
+    "Base plus overlays is how Terraform modules, Ansible group variables and CSS cascades separate the common from the specific.",
+    "Rendering before applying is the plan step of every infrastructure tool: `terraform plan`, `ansible --check`, `kubectl diff`."
+   ],
+   "deeper": [
+    {
+     "title": "Helm: using Helm",
+     "url": "https://helm.sh/docs/intro/using_helm/"
+    },
+    {
+     "title": "Kustomize reference",
+     "url": "https://kubectl.docs.kubernetes.io/references/kustomize/"
+    },
+    {
+     "title": "Declarative management of Kubernetes objects using Kustomize",
+     "url": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f8-1",
+     "kind": "compare",
+     "title": "Helm and Kustomize, side by side",
+     "caption": "Both end as plain manifests: render them and review the output.",
+     "columns": [
+      {
+       "title": "Helm",
+       "items": [
+        {
+         "label": "templates plus values",
+         "sub": "values.yaml, -f, --set"
+        },
+        {
+         "label": "releases with history",
+         "sub": "upgrade, rollback",
+         "tone": "ok"
+        },
+        {
+         "label": "charts from repositories",
+         "sub": "third-party code: pin and review",
+         "tone": "warn"
+        }
+       ]
+      },
+      {
+       "title": "Kustomize",
+       "items": [
+        {
+         "label": "plain YAML base"
+        },
+        {
+         "label": "overlays patch it",
+         "sub": "namespace, images, patches",
+         "tone": "ok"
+        },
+        {
+         "label": "built into kubectl",
+         "sub": "`kubectl apply -k`"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a8-1",
+     "type": "blanks",
+     "title": "Package and render",
+     "lines": [
+      "Render a chart without installing it: `helm [[template]] web ./chart`.",
+      "Install or upgrade in one repeatable command: `helm upgrade [[--install]] web ./chart`.",
+      "Apply a Kustomize directory: `kubectl apply [[-k]] overlays/prod`.",
+      "Put every resource in one namespace with the Kustomize field [[namespace]]."
+     ],
+     "explain": "Rendered output is what reaches the cluster, so it's what reviews and diffs should show."
+    }
    ]
   },
   {
@@ -294,6 +1389,146 @@
     "kubectl create secret generic db --from-literal=password=s3cret",
     "kubectl get pv,pvc -A",
     "kubectl get sc\nkubectl patch sc fast -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}'"
+   ],
+   "concepts": [
+    "k8s.storage",
+    "k8s.config-secrets"
+   ],
+   "principles": [
+    "Separate the request from the supply: a PersistentVolumeClaim says what an application needs; a StorageClass and a CSI driver decide how to provide it.",
+    "Data outlives pods only where you put it: a container's filesystem and emptyDir vanish with the pod, while claims and their volumes persist.",
+    "Topology matters: a disk in one zone attaches only to nodes in that zone, which is why WaitForFirstConsumer delays provisioning until the pod is scheduled.",
+    "Secrets are a delivery mechanism, not a vault: they are only base64-encoded in the API and in etcd unless encryption at rest is configured, so access control and encryption do the protecting."
+   ],
+   "underTheHood": [
+    "With dynamic provisioning, a claim names a StorageClass; the CSI driver's provisioner sees it, asks the storage system for a volume and creates a PV bound to the claim. When a pod using the claim is scheduled, the volume is attached to that node and the kubelet mounts it for the pod.",
+    "Binding is one to one: a PV binds to exactly one PVC. The reclaim policy decides what happens when the claim is deleted: Delete removes the backing volume, Retain keeps it and leaves the PV Released until someone cleans it up.",
+    "ConfigMaps and Secrets mounted as volumes are eventually updated in place, but values injected as environment variables are fixed when the container starts, and subPath mounts never update."
+   ],
+   "practice": [
+    {
+     "title": "Watch WaitForFirstConsumer decide",
+     "predict": "You create a claim with a WaitForFirstConsumer StorageClass and no pod. What is its status, and what changes when a pod uses it?",
+     "steps": "kubectl get storageclass\ncat <<'EOF' | kubectl apply -f -\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: data }\nspec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }\n---\napiVersion: v1\nkind: Pod\nmetadata: { name: user }\nspec:\n  containers: [{ name: c, image: busybox, command: [sleep, \"3600\"], volumeMounts: [{ name: d, mountPath: /data }] }]\n  volumes: [{ name: d, persistentVolumeClaim: { claimName: data } }]\nEOF\nkubectl describe pvc data | tail -4\nsleep 20; kubectl get pvc data",
+     "explain": "Before the pod is scheduled, the claim is Pending with an event saying it is waiting for the first consumer. Once the pod lands on a node, the provisioner creates the volume where that node can reach it and the claim becomes Bound."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Secrets that aren't secret",
+     "body": "Base64 in manifests, Secrets readable by anyone who can create pods in the namespace, and etcd backups holding every credential. Enable encryption at rest (ideally through a KMS), restrict who can read Secrets, and consider an external secret store.",
+     "sources": [
+      {
+       "title": "Good practices for Kubernetes Secrets",
+       "url": "https://kubernetes.io/docs/concepts/security/secrets-good-practices/"
+      }
+     ]
+    },
+    {
+     "title": "Restoring whole applications",
+     "body": "Snapshots of single volumes are not consistent across an application that spreads data over several. Group snapshots and application-aware backup tools are how teams restore whole workloads to one point in time."
+    }
+   ],
+   "developments": [
+    {
+     "title": "Volume group snapshots are stable",
+     "date": "2026-04",
+     "body": "Kubernetes v1.36 made VolumeGroupSnapshot stable: several claims can be snapshotted at the same instant, giving one crash-consistent restore point for applications that use many volumes.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 release announcement",
+       "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    },
+    {
+     "title": "The gitRepo volume is switched off for good",
+     "date": "2026-04",
+     "body": "From v1.36 the long-deprecated gitRepo volume plug-in is permanently disabled, because it could let an attacker run code as root on the node. Use an init container or a git-sync sidecar instead.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 sneak peek",
+       "url": "https://kubernetes.io/blog/2026/03/30/kubernetes-v1-36-sneak-peek/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Claim versus supply is the same split as a cloud volume API versus the storage array behind it, or a connection string versus the database server.",
+    "Zone-aware binding is a general rule: put compute next to its data, or pay in latency and failed attachments."
+   ],
+   "deeper": [
+    {
+     "title": "Persistent volumes",
+     "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    },
+    {
+     "title": "Storage classes",
+     "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/"
+    },
+    {
+     "title": "Encrypting confidential data at rest",
+     "url": "https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f9-1",
+     "kind": "flow",
+     "title": "How a claim becomes a mounted disk",
+     "caption": "Deleting the claim triggers the reclaim policy: Delete removes the volume, Retain keeps it.",
+     "nodes": [
+      {
+       "label": "PersistentVolumeClaim",
+       "sub": "size, access mode, class"
+      },
+      {
+       "label": "StorageClass",
+       "sub": "which provisioner, which parameters",
+       "note": "WaitForFirstConsumer delays the next step until a pod using the claim is scheduled."
+      },
+      {
+       "label": "CSI driver provisions",
+       "sub": "creates the volume, makes a PV",
+       "tone": "accent"
+      },
+      {
+       "label": "attach to the node",
+       "sub": "where the pod landed"
+      },
+      {
+       "label": "kubelet mounts it",
+       "sub": "into the pod's containers",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a9-1",
+     "type": "summary",
+     "title": "Storage and configuration",
+     "sets": [
+      [
+       "A PV binds to exactly one PVC",
+       "One PV can be bound by several PVCs at once"
+      ],
+      [
+       "With WaitForFirstConsumer, a claim stays Pending until a pod using it is scheduled",
+       "WaitForFirstConsumer claims bind as soon as they are created"
+      ],
+      [
+       "Secrets are only base64-encoded unless encryption at rest is configured",
+       "Secrets are always encrypted in etcd"
+      ],
+      [
+       "Environment variables from a ConfigMap change only when the container restarts",
+       "Environment variables follow ConfigMap edits within a minute"
+      ]
+     ],
+     "explain": "The request (claim) and the supply (class, driver, volume) are separate, which is what lets pods move while data stays."
+    }
    ]
   },
   {
@@ -315,6 +1550,209 @@
     "kubectl get endpointslices -l kubernetes.io/service-name=web",
     "kubectl run t --rm -it --image=busybox:1.36 -- nslookup web.default.svc.cluster.local",
     "kubectl -n kube-system get cm coredns -o yaml"
+   ],
+   "concepts": [
+    "k8s.services",
+    "k8s.cni",
+    "linux.packet-filtering",
+    "linux.name-resolution"
+   ],
+   "principles": [
+    "A Service is a stable name and virtual IP in front of a changing set of pods chosen by labels; the IP belongs to no interface and exists only as rules.",
+    "Only ready pods get traffic: endpoints are the pods that match the selector and pass readiness, so 'no endpoints' is a selector or readiness problem, not a network one.",
+    "Names beat addresses: cluster DNS resolves Service names to ClusterIPs (or to pod IPs for headless Services), so clients never track pods.",
+    "Each Service type builds on the last: NodePort adds a port on every node in front of a ClusterIP, and LoadBalancer adds an external load balancer in front of the node ports."
+   ],
+   "underTheHood": [
+    "The EndpointSlice controller watches pods and Services and writes slices listing ready pod IPs and ports. kube-proxy on every node watches Services and slices and programs the kernel: iptables or nftables rules that DNAT the ClusterIP and port to one endpoint. Some CNIs replace kube-proxy with eBPF.",
+    "CoreDNS watches Services too and answers `<service>.<namespace>.svc.cluster.local` with the ClusterIP. A pod's /etc/resolv.conf lists search domains and `ndots:5`, which is why short names work, and why an external name can trigger several lookups before the real one.",
+    "Because the ClusterIP is virtual, `ping` to it usually fails while TCP to the Service's port works: the rules match the Service's ports, not ICMP."
+   ],
+   "practice": [
+    {
+     "title": "Find out why a Service has no endpoints",
+     "predict": "A Service's selector says app=API but the pods are labelled app=api. What does the EndpointSlice show, and what do clients see?",
+     "steps": "kubectl create deployment api --image=nginx\nkubectl expose deployment api --port=80\nkubectl get endpointslices -l kubernetes.io/service-name=api\nkubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"API\"}}}'\nkubectl get endpointslices -l kubernetes.io/service-name=api\nkubectl run t --rm -it --image=busybox --restart=Never -- wget -qO- -T 3 http://api || true",
+     "explain": "After the patch the slice lists no endpoints and requests fail. Selectors are exact, case-sensitive matches; restoring app=api brings the endpoints back. Checking endpoints first separates selector and readiness problems from network ones."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "DNS as the hidden bottleneck",
+     "body": "With `ndots:5`, a lookup of an external name tries the search domains first, multiplying queries to CoreDNS. Large clusters hit DNS and conntrack limits; NodeLocal DNSCache and fully qualified names ending in a dot reduce the load.",
+     "sources": [
+      {
+       "title": "Using NodeLocal DNSCache in Kubernetes clusters",
+       "url": "https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/"
+      }
+     ]
+    },
+    {
+     "title": "Proxy modes are changing",
+     "body": "iptables mode slows down with many thousands of Services; the nftables mode is the modern replacement and the IPVS mode is deprecated. Upgrades are the moment to check which mode each cluster uses.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.35 sneak peek: deprecations and removals",
+       "url": "https://kubernetes.io/blog/2025/11/26/kubernetes-v1-35-sneak-peek/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "kube-proxy's IPVS mode is deprecated",
+     "date": "2025-12",
+     "body": "With v1.35 the project deprecated kube-proxy's IPVS mode to simplify the code base; on Linux the nftables mode is the recommended direction.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.35 sneak peek: deprecations and removals",
+       "url": "https://kubernetes.io/blog/2025/11/26/kubernetes-v1-35-sneak-peek/"
+      }
+     ]
+    },
+    {
+     "title": "PreferSameNode traffic distribution is stable",
+     "date": "2025-12",
+     "body": "Services can now ask for endpoints on the client's own node first (trafficDistribution: PreferSameNode), cutting latency and cross-zone traffic; it became stable in v1.35.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.35 release announcement",
+       "url": "https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "A virtual IP that maps to whichever backend is healthy is what keepalived addresses, cloud load balancers and anycast do at other layers.",
+    "'No healthy backends' versus 'network broken' is the first split when debugging any load balancer."
+   ],
+   "deeper": [
+    {
+     "title": "Service",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+    },
+    {
+     "title": "DNS for Services and Pods",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
+    },
+    {
+     "title": "Virtual IPs and service proxies",
+     "url": "https://kubernetes.io/docs/reference/networking/virtual-ips/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f10-1",
+     "kind": "sequence",
+     "title": "One request to a Service",
+     "caption": "Name, virtual IP, rules, endpoint: four places a request can go wrong.",
+     "actors": [
+      "client pod",
+      "CoreDNS",
+      "node rules",
+      "backend pod"
+     ],
+     "messages": [
+      {
+       "from": "client pod",
+       "to": "CoreDNS",
+       "label": "api.shop.svc.cluster.local?",
+       "note": "Short names work because of the search domains in the pod's /etc/resolv.conf."
+      },
+      {
+       "from": "CoreDNS",
+       "to": "client pod",
+       "label": "10.96.0.45 (the ClusterIP)",
+       "reply": true
+      },
+      {
+       "from": "client pod",
+       "to": "node rules",
+       "label": "TCP to 10.96.0.45:80",
+       "note": "No interface owns this IP: it exists only as iptables or nftables rules on every node."
+      },
+      {
+       "from": "node rules",
+       "to": "backend pod",
+       "label": "DNAT to 10.244.2.7:8080",
+       "note": "One ready endpoint is chosen; pods failing readiness are not in the list."
+      },
+      {
+       "from": "backend pod",
+       "to": "client pod",
+       "label": "response",
+       "reply": true
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a10-1",
+     "type": "dragwords",
+     "title": "What a Service really is",
+     "text": "A Service selects pods by [[label]], and only pods that pass their [[readiness]] probe appear in its EndpointSlices. kube-proxy turns the Service's virtual IP into [[DNAT]] rules on every node, and CoreDNS answers the Service's name with its [[ClusterIP]].",
+     "distractors": [
+      "NodePort",
+      "liveness",
+      "pod name"
+     ],
+     "explain": "'No endpoints' points at labels or readiness; 'name fails, IP works' points at DNS."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s10-1",
+     "title": "502s after every release",
+     "brief": "Since the checkout service moved to Kubernetes, each release brings two minutes of intermittent 502 errors, then everything settles.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "What do you look at?",
+       "choices": [
+        {
+         "label": "The pod spec: is there a readiness probe, and what does it check?",
+         "to": "b",
+         "feedback": "Errors only during releases point at pods getting traffic too early."
+        },
+        {
+         "label": "Add more replicas so the errors are spread thinner.",
+         "to": "bad",
+         "feedback": "More pods that take traffic before they are ready means more errors, not fewer."
+        }
+       ]
+      },
+      "b": {
+       "text": "There is no readiness probe. The app needs about 40 seconds to warm its caches and open database connections.",
+       "choices": [
+        {
+         "label": "Add a readiness probe on an endpoint that checks the app can serve, plus a startup probe for the warm-up.",
+         "to": "good"
+        },
+        {
+         "label": "Add a liveness probe on the same endpoint.",
+         "to": "ok",
+         "feedback": "Liveness restarts unhealthy pods; it doesn't keep cold pods out of the Service."
+        }
+       ]
+      },
+      "good": {
+       "text": "New pods join the endpoints only once they can serve. The next release produces no errors.",
+       "end": "good",
+       "debrief": "Readiness decides who gets traffic. Without it, a pod counts as ready the moment its container starts."
+      },
+      "ok": {
+       "text": "Errors continue during releases, and now and then a slow start gets a pod restarted mid-warm-up.",
+       "end": "ok",
+       "debrief": "Liveness and readiness answer different questions: 'should this be restarted?' versus 'should this get traffic?'."
+      },
+      "bad": {
+       "text": "Releases now produce more errors, across more pods.",
+       "end": "bad",
+       "debrief": "Scale fixes capacity, not correctness."
+      }
+     }
+    }
    ]
   },
   {
@@ -335,6 +1773,196 @@
     "kubectl create ingress web --class=nginx --rule='shop.example.com/*=web:80'",
     "kubectl get gatewayclass,gateway,httproute -A",
     "kubectl describe ingress web"
+   ],
+   "concepts": [
+    "k8s.ingress-gateway",
+    "linux.proxies-load-balancing",
+    "linux.pki-tls"
+   ],
+   "principles": [
+    "An Ingress or Gateway is configuration for a proxy: without a controller running that proxy, the object does nothing.",
+    "Separate roles, separate objects: the Gateway API splits infrastructure (GatewayClass), shared entry points (Gateway) and application routing (HTTPRoute), so platform and app teams change only what they own.",
+    "Cross-namespace links must be invited: a route attaches to a Gateway only if the listener allows its namespace, and references to another namespace's Services or Secrets need a ReferenceGrant.",
+    "The edge proxy is the most exposed code in the cluster: keep it patched, keep its permissions small, and don't let tenants inject raw proxy configuration."
+   ],
+   "underTheHood": [
+    "An ingress controller or Gateway implementation watches Ingress, Gateway and route objects plus Services and EndpointSlices, renders proxy configuration (NGINX, Envoy, HAProxy) and reloads it. Many send traffic straight to pod IPs from the endpoints, so health checks and load balancing happen in the proxy.",
+    "A Gateway lists listeners: port, protocol, hostname and TLS certificate. An HTTPRoute names its Gateway in parentRefs and lists rules: matches (path, headers, query), filters (redirects, header changes) and weighted backendRefs, which is how a canary splits traffic 90/10.",
+    "TLS usually ends at the edge with a certificate from a Secret, and the proxy opens a new connection to the backend; passing on the client's address needs headers such as X-Forwarded-For or the PROXY protocol."
+   ],
+   "practice": [
+    {
+     "title": "Split traffic with weights",
+     "predict": "An HTTPRoute sends 90% of requests to v1 and 10% to v2. Out of 100 requests, roughly how many reach v2, and what decides it?",
+     "steps": "kubectl get gatewayclass\nkubectl get gateway -A\nkubectl get httproute shop -o yaml | grep -A8 backendRefs\nfor i in $(seq 100); do curl -s http://shop.example.test/version; echo; done | sort | uniq -c",
+     "explain": "About 10, varying a little each run: the proxy picks a backend per request (or per connection) using the weights. Changing weights in the route, under version control, is a canary release without touching the Deployments."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Ingress NGINX has been retired",
+     "body": "The community ingress-nginx controller, relied on by about half of cloud-native environments, was retired in March 2026: no more releases or security fixes. Clusters still running it need another controller or the Gateway API, and none is a drop-in replacement.",
+     "sources": [
+      {
+       "title": "Ingress NGINX retirement: what you need to know",
+       "url": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/"
+      },
+      {
+       "title": "Ingress NGINX: statement from the Steering and Security Response Committees",
+       "url": "https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/"
+      }
+     ]
+    },
+    {
+     "title": "Edge proxies as an attack path",
+     "body": "In March 2025, CVE-2025-1974 (CVSS 9.8) let anything on the pod network inject configuration through ingress-nginx's admission webhook and, chained with other flaws, take over clusters. Edge controllers hold powerful credentials: isolate and patch them first.",
+     "sources": [
+      {
+       "title": "Ingress-nginx CVE-2025-1974: what you need to know",
+       "url": "https://kubernetes.io/blog/2025/03/24/ingress-nginx-cve-2025-1974/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "Ingress NGINX retirement announced",
+     "date": "2025-11",
+     "body": "SIG Network and the Security Response Committee announced that ingress-nginx would get best-effort maintenance only until March 2026, and none after. The Ingress API itself is not deprecated; the Gateway API is the recommended direction.",
+     "sources": [
+      {
+       "title": "Ingress NGINX retirement: what you need to know",
+       "url": "https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Role-oriented configuration (who owns which part) is how DNS delegation, IAM policies and shared cloud load balancers keep one team's change from breaking another's.",
+    "Weighted routing is the general canary tool: DNS weights, service-mesh traffic splits and feature flags apply the same idea at other layers."
+   ],
+   "deeper": [
+    {
+     "title": "Gateway API",
+     "url": "https://gateway-api.sigs.k8s.io/"
+    },
+    {
+     "title": "Kubernetes: Gateway API",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+    },
+    {
+     "title": "Ingress controllers",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f11-1",
+     "kind": "flow",
+     "title": "Gateway API: one object per role",
+     "caption": "Each team edits only the object it owns; cross-namespace references need a ReferenceGrant.",
+     "nodes": [
+      {
+       "label": "GatewayClass",
+       "sub": "the infrastructure provider",
+       "note": "Usually installed with the controller."
+      },
+      {
+       "label": "Gateway",
+       "sub": "platform team: listeners, ports, TLS",
+       "note": "allowedRoutes on each listener decides which namespaces may attach routes.",
+       "tone": "accent"
+      },
+      {
+       "label": "HTTPRoute",
+       "sub": "app team: matches, filters, weights"
+      },
+      {
+       "label": "Service",
+       "sub": "backendRefs"
+      },
+      {
+       "label": "pods",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a11-1",
+     "type": "summary",
+     "title": "Ingress, Gateways and controllers",
+     "sets": [
+      [
+       "An Ingress does nothing until an ingress controller implements it",
+       "Creating an Ingress starts a load balancer automatically"
+      ],
+      [
+       "An HTTPRoute attaches to a Gateway through parentRefs",
+       "An HTTPRoute attaches to a Gateway through matching labels"
+      ],
+      [
+       "The Ingress API is not deprecated; the ingress-nginx controller was retired",
+       "The Ingress API was removed in 2026"
+      ]
+     ],
+     "explain": "Objects describe intent; a controller turns them into a running proxy."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s11-1",
+     "title": "A critical CVE, and no patch coming",
+     "brief": "A new critical vulnerability is published for ingress-nginx. Your three production clusters still run it, and the project has been retired since March 2026: no fix will be released.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "What do you do first?",
+       "choices": [
+        {
+         "label": "Inventory exposure: which clusters and Ingresses use it, and is the vulnerable feature (for example the admission webhook) reachable from the pod network?",
+         "to": "b",
+         "feedback": "Know your exposure before choosing mitigations."
+        },
+        {
+         "label": "Wait for a community patch.",
+         "to": "bad",
+         "feedback": "A retired project publishes no fixes; waiting is choosing to stay vulnerable."
+        }
+       ]
+      },
+      "b": {
+       "text": "All three clusters are exposed. The applications use about 40 Ingress objects, a few with custom annotations.",
+       "choices": [
+        {
+         "label": "Apply the published mitigation now, and start a staged migration to a maintained controller or the Gateway API, cluster by cluster.",
+         "to": "good"
+        },
+        {
+         "label": "Fork the controller and patch it in-house.",
+         "to": "ok",
+         "feedback": "Possible, but you now maintain an edge proxy alone, which is how the project ended."
+        }
+       ]
+      },
+      "good": {
+       "text": "Mitigations hold, and within weeks the clusters run on a maintained Gateway API implementation with routes converted and tested.",
+       "end": "good",
+       "debrief": "Retired software turns every future vulnerability into an emergency. Track end-of-life dates and plan migrations before the CVE arrives."
+      },
+      "ok": {
+       "text": "The fork works, and every future CVE lands on your team.",
+       "end": "ok",
+       "debrief": "Forking critical infrastructure trades a migration for permanent maintenance."
+      },
+      "bad": {
+       "text": "No patch comes. Weeks later an attacker on the pod network reaches the controller's credentials.",
+       "end": "bad",
+       "debrief": "End of life means no fixes, ever."
+      }
+     }
+    }
    ]
   },
   {
@@ -358,6 +1986,133 @@
     "kubectl taint node worker1 dedicated=gpu:NoSchedule\nkubectl taint node worker1 dedicated=gpu:NoSchedule-",
     "kubectl cordon worker1\nkubectl drain worker1 --ignore-daemonsets --delete-emptydir-data\nkubectl uncordon worker1",
     "kubectl create quota team-q --hard=pods=10,requests.cpu=4 -n team"
+   ],
+   "concepts": [
+    "k8s.scheduling",
+    "k8s.resources",
+    "linux.cgroups"
+   ],
+   "principles": [
+    "Requests are for the scheduler, limits are for the kernel: requests reserve capacity when pods are placed; limits are enforced by cgroups while they run (CPU throttled, memory over the limit killed).",
+    "The scheduler filters, then scores: it rules out nodes that can't run the pod (resources, taints, affinity, volumes), then ranks the rest. A Pending pod's events say which filter rejected each node.",
+    "Taints repel and tolerations only permit; they don't attract. To dedicate nodes to a workload you need a taint and node affinity together.",
+    "Spread for resilience: topology spread constraints and anti-affinity keep replicas apart, so one node or zone failing doesn't take them all."
+   ],
+   "underTheHood": [
+    "For each unscheduled pod the scheduler runs filter plug-ins (resources, taints, node affinity, volume binding and more), then score plug-ins, picks the best node and writes the binding. If nothing fits, it records why, for example '0/3 nodes are available: 2 Insufficient memory, 1 node(s) had untolerated taint', and retries later; preemption may evict lower-priority pods to make room.",
+    "On the node, requests and limits become cgroup settings: cpu.weight from the CPU request, cpu.max from the CPU limit, memory.max from the memory limit. Pods whose containers all have requests equal to limits are Guaranteed, pods with some requests are Burstable, and pods with none are BestEffort, which are evicted first when the node runs short.",
+    "A LimitRange fills in defaults and bounds per container in a namespace; a ResourceQuota caps the namespace's totals, and once a quota covers CPU or memory, every pod there must declare them."
+   ],
+   "practice": [
+    {
+     "title": "Read why a pod is Pending",
+     "predict": "A pod requests 64Gi of memory on a cluster of 16Gi nodes. What does its event say, and what will never fix it?",
+     "steps": "cat <<'EOF' | kubectl apply -f -\napiVersion: v1\nkind: Pod\nmetadata: { name: big }\nspec: { containers: [{ name: c, image: nginx, resources: { requests: { memory: 64Gi } } }] }\nEOF\nkubectl get pod big\nkubectl describe pod big | sed -n '/Events/,$p'\nkubectl describe nodes | grep -A6 'Allocated resources'",
+     "explain": "The event reads '0/N nodes are available: N Insufficient memory', and preemption can't help. Waiting or restarting changes nothing; only a smaller request or a bigger node does. 'Allocated resources' shows requests, not real usage, because the scheduler plans on requests."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Requests set by guesswork",
+     "body": "Over-requesting wastes nodes; under-requesting packs pods too tightly and causes throttling, OOM kills and evictions. Measure real usage, set requests from it, keep memory limits, and think twice before CPU limits that throttle bursty services."
+    },
+    {
+     "title": "Accelerators and special hardware",
+     "body": "GPUs and other devices don't fit the old count-only model. Dynamic Resource Allocation lets pods claim devices by their attributes and share them, which matters as AI workloads move onto Kubernetes.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.34: DRA has graduated to GA",
+       "url": "https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "In-place pod resize is stable",
+     "date": "2025-12",
+     "body": "Since v1.35 a running pod's CPU and memory requests and limits can be changed without recreating it, so right-sizing no longer costs a restart.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.35 release announcement",
+       "url": "https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/"
+      }
+     ]
+    },
+    {
+     "title": "Dynamic Resource Allocation is stable",
+     "date": "2025-08",
+     "body": "Kubernetes v1.34 made the core of DRA stable: devices such as GPUs are requested through ResourceClaims with structured parameters the scheduler understands.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.34 release announcement",
+       "url": "https://kubernetes.io/blog/2025/08/27/kubernetes-v1-34-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Filter then score is how placement engines everywhere work: VM schedulers, Nomad, and load balancers choosing a backend.",
+    "Reservations versus caps (requests versus limits) is the same split as cloud capacity reservations and rate limits."
+   ],
+   "deeper": [
+    {
+     "title": "Kubernetes scheduler",
+     "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+    },
+    {
+     "title": "Resource management for pods and containers",
+     "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+    },
+    {
+     "title": "Taints and tolerations",
+     "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+    },
+    {
+     "title": "Pod quality of service classes",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f12-1",
+     "kind": "flow",
+     "title": "How the scheduler picks a node",
+     "caption": "Requests, not real usage, are what the filter counts.",
+     "nodes": [
+      {
+       "label": "pod with no node"
+      },
+      {
+       "label": "filter",
+       "sub": "resources, taints, affinity, volumes",
+       "note": "Nodes that can't run the pod are removed. If none are left, the event says why for each.",
+       "tone": "warn"
+      },
+      {
+       "label": "score",
+       "sub": "spread, balance, affinity weights",
+       "tone": "accent"
+      },
+      {
+       "label": "bind to the best node"
+      },
+      {
+       "label": "kubelet starts it",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a12-1",
+     "type": "markwords",
+     "title": "Read a FailedScheduling event",
+     "task": "Mark the two words that say why the scheduler rejected the nodes.",
+     "text": "Warning  FailedScheduling  12s  default-scheduler  0/4 nodes are available: 1 node(s) had [[untolerated]] taint {node-role.kubernetes.io/control-plane: }, 3 [[Insufficient]] memory. preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
+     "explain": "One node is the tainted control plane and three lack memory for the request. Lower the request or add capacity; a toleration for the control-plane taint is rarely the right fix."
+    }
    ]
   },
   {
@@ -381,6 +2136,168 @@
     "kubectl top pod -A --sort-by=cpu\nkubectl top node",
     "sudo crictl ps -a | grep apiserver\nsudo crictl logs <container-id>",
     "kubectl debug -it pod/web --image=busybox:1.36 --target=app\nkubectl debug node/worker1 -it --image=ubuntu"
+   ],
+   "concepts": [
+    "k8s.troubleshooting",
+    "ops.layered-troubleshooting",
+    "ops.observability"
+   ],
+   "principles": [
+    "Read the status before guessing: conditions and events say what Kubernetes tried and what failed, and most problems are named there.",
+    "Work from the workload down: pod status and events, then container logs (including the previous instance), then the node (kubelet, runtime, CNI), then the control plane.",
+    "Know each failure's signature: Pending is scheduling, ImagePullBackOff is the image or registry, CrashLoopBackOff is the program exiting, and Running but not Ready is the readiness probe.",
+    "When the API is down, go to the node: static pod manifests, `crictl` and `journalctl -u kubelet` work without kubectl."
+   ],
+   "underTheHood": [
+    "Container logs are files on the node: the runtime writes each container's stdout and stderr under /var/log/pods, the kubelet rotates them, and `kubectl logs` asks the kubelet to stream them. After a restart, `--previous` reads the last instance's file, which usually holds the crash.",
+    "Events are short-lived objects (kept for an hour by default) written by controllers, the scheduler and kubelets. They explain transitions: FailedScheduling, Pulled, BackOff, Unhealthy, FailedMount.",
+    "Metrics are a separate path: metrics-server collects the kubelets' resource metrics for `kubectl top` and autoscalers; real observability adds Prometheus-style metrics, logs shipped off the node, and traces."
+   ],
+   "practice": [
+    {
+     "title": "Read a crash from the previous container",
+     "predict": "A pod restarts every few seconds. What do `kubectl logs` and `kubectl logs --previous` show, and which explains the crash?",
+     "steps": "kubectl run crash --image=busybox --restart=Always -- sh -c 'echo starting; sleep 2; echo \"fatal: DB_URL not set\" >&2; exit 3'\nsleep 20; kubectl get pod crash\nkubectl logs crash\nkubectl logs crash --previous\nkubectl get pod crash -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'; echo",
+     "explain": "The current container may show only 'starting'; `--previous` shows the error from the run that died, and lastState records exit code 3. CrashLoopBackOff means the program keeps exiting: the fix is in its configuration, not in Kubernetes."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Logs that vanish with the pod",
+     "body": "Log files on a node go when pods are deleted or nodes replaced. Ship logs off the node (Fluent Bit, the OpenTelemetry Collector) to a central store, with retention that covers how long incidents take to notice."
+    },
+    {
+     "title": "Alert fatigue",
+     "body": "Clusters produce endless events and restarts. Alert on what users feel (error rate, latency, saturation) and keep pod-level signals for diagnosis."
+    }
+   ],
+   "developments": [
+    {
+     "title": "Resilient watch cache start-up is complete",
+     "date": "2026-08",
+     "body": "Kubernetes v1.37 finished the work on resilient watch cache initialisation, locking it on, which makes API servers steadier while they start and while they recover.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.37 release announcement",
+       "url": "https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Status, events, logs, then the host is the order for any orchestrator: systemd (status, journal), cloud consoles (instance status, system log) and CI runners.",
+    "An exit code and the last lines before a crash diagnose most programs anywhere, from cron jobs to serverless functions."
+   ],
+   "deeper": [
+    {
+     "title": "Debug running pods",
+     "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/"
+    },
+    {
+     "title": "Troubleshooting clusters",
+     "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/"
+    },
+    {
+     "title": "Logging architecture",
+     "url": "https://kubernetes.io/docs/concepts/cluster-administration/logging/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f13-1",
+     "kind": "flow",
+     "title": "Troubleshoot from the workload down",
+     "caption": "Most problems are named at the first step; each step down needs more access and more time.",
+     "nodes": [
+      {
+       "label": "status and events",
+       "sub": "`kubectl describe`",
+       "note": "Pending, ImagePullBackOff, CrashLoopBackOff and probe failures are all named here."
+      },
+      {
+       "label": "container logs",
+       "sub": "`kubectl logs --previous`"
+      },
+      {
+       "label": "the node",
+       "sub": "kubelet, runtime, CNI, disk",
+       "note": "`journalctl -u kubelet`, `crictl ps -a`, `df -h` on the node.",
+       "tone": "accent"
+      },
+      {
+       "label": "the control plane",
+       "sub": "static pods, certificates, etcd"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a13-1",
+     "type": "dragwords",
+     "title": "Read the signature",
+     "text": "A pod stuck in [[Pending]] has a scheduling problem. [[ImagePullBackOff]] points at the image name or registry credentials. [[CrashLoopBackOff]] means the program keeps exiting, so read `kubectl logs --previous`. A pod that is Running but not Ready is failing its [[readiness]] probe.",
+     "distractors": [
+      "Evicted",
+      "liveness",
+      "Terminating"
+     ],
+     "explain": "Naming the failure mode tells you which layer to look at next."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s13-1",
+     "title": "A node goes NotReady at 03:00",
+     "brief": "Alerts: node worker-3 is NotReady and its pods are being evicted to other nodes, which are filling up.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "Where do you look?",
+       "choices": [
+        {
+         "label": "SSH to worker-3: `systemctl status kubelet` and `journalctl -u kubelet -n 50`.",
+         "to": "b",
+         "feedback": "NotReady means the kubelet stopped reporting; ask the kubelet why."
+        },
+        {
+         "label": "Delete the node object so its pods move faster.",
+         "to": "bad",
+         "feedback": "The node may be recoverable, and its pods are already being rescheduled."
+        }
+       ]
+      },
+      "b": {
+       "text": "The kubelet runs but logs 'container runtime is down'. `systemctl status containerd` shows it crashed: /var is 100% full of old images and logs.",
+       "choices": [
+        {
+         "label": "Free space safely (`crictl rmi --prune`, rotate logs), restart containerd, check the node is Ready, then fix image garbage collection and log rotation.",
+         "to": "good"
+        },
+        {
+         "label": "Reboot the node.",
+         "to": "ok",
+         "feedback": "It may come back, but the disk is still full and the crash will repeat."
+        }
+       ]
+      },
+      "good": {
+       "text": "worker-3 is Ready again and takes pods; you add disk-usage alerts and check the kubelet's image GC thresholds.",
+       "end": "good",
+       "debrief": "Node health is Linux health: the kubelet depends on the runtime, which depends on disk, memory and the kernel."
+      },
+      "ok": {
+       "text": "The node returns for six hours, then fails again.",
+       "end": "ok",
+       "debrief": "Find why a node failed before restarting it."
+      },
+      "bad": {
+       "text": "The node object is gone, its kubelet re-registers on restart, and nobody knows why it failed.",
+       "end": "bad",
+       "debrief": "Removing evidence isn't a fix."
+      }
+     }
+    }
    ]
   },
   {
@@ -401,6 +2318,100 @@
     "kubectl get crd\nkubectl explain certificates.spec --api-version=cert-manager.io/v1",
     "kubectl get <plural> -A",
     "kubectl api-resources --api-group=cert-manager.io"
+   ],
+   "concepts": [
+    "k8s.crds-operators",
+    "k8s.controllers"
+   ],
+   "principles": [
+    "A CRD teaches the API server a new kind of object; it stores and validates data, nothing more.",
+    "An operator is a controller for that kind: it watches the custom resources and does what a human operator would (provisioning, backups, upgrades, failover).",
+    "Extending the API means inheriting its machinery: RBAC, kubectl, watches, GitOps and audit logging all work on custom resources for free.",
+    "Every operator is privileged code running continuously: judge its permissions, its upgrade path and who maintains it before you install it."
+   ],
+   "underTheHood": [
+    "A CustomResourceDefinition declares a group, names, a scope and one or more versions, each with an OpenAPI v3 schema. The API server then serves /apis/<group>/<version>/.../<plural>, validates objects against the schema (and any CEL rules) and stores them in etcd like built-in objects.",
+    "Controllers watch these objects with the same list-and-watch machinery, compare spec with the world and write status. Finalizers let them clean up outside resources before an object is deleted; owner references let garbage collection remove what they created.",
+    "When versions change, one version is marked as the storage version, and a conversion webhook can translate between versions as clients read and write."
+   ],
+   "practice": [
+    {
+     "title": "Add a kind and watch the API grow",
+     "predict": "After you apply a CRD for kind Backup, what can kubectl now do, and what happens to a Backup object when no operator is installed?",
+     "steps": "cat <<'EOF' | kubectl apply -f -\napiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata: { name: backups.ops.example.com }\nspec:\n  group: ops.example.com\n  scope: Namespaced\n  names: { plural: backups, singular: backup, kind: Backup }\n  versions:\n  - name: v1\n    served: true\n    storage: true\n    schema: { openAPIV3Schema: { type: object, properties: { spec: { type: object, properties: { schedule: { type: string }, target: { type: string } } } } } }\nEOF\nkubectl api-resources --api-group=ops.example.com\nkubectl explain backup.spec\nkubectl apply -f - <<'EOF'\napiVersion: ops.example.com/v1\nkind: Backup\nmetadata: { name: nightly }\nspec: { schedule: \"0 2 * * *\", target: db }\nEOF\nkubectl get backup nightly -o yaml | grep -A3 '^status' || echo 'no status: nothing is acting on it'",
+     "explain": "The API now serves backups like any other resource, with explain and validation from the schema. The object is stored, but nothing happens and no status appears: data without a controller is just data."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Operator sprawl",
+     "body": "Clusters collect dozens of operators and CRDs, each with webhooks and cluster-wide rights. A broken conversion or admission webhook can block unrelated API calls, so keep an inventory and give each operator an owner."
+    },
+    {
+     "title": "CRD upgrades and removals",
+     "body": "Deleting a CRD deletes every object of that kind. Moving a CRD between versions needs conversion and storage migration, and package managers often won't do it for you."
+    }
+   ],
+   "transfer": [
+    "Turning operations know-how into a program that runs continuously is the same move as configuration management agents, only aimed at one application.",
+    "Validating input against a schema at the boundary is how good APIs everywhere reject bad data early: JSON Schema, protobuf, database constraints."
+   ],
+   "deeper": [
+    {
+     "title": "Custom resources",
+     "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/"
+    },
+    {
+     "title": "Operator pattern",
+     "url": "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/"
+    },
+    {
+     "title": "Extend the Kubernetes API with CustomResourceDefinitions",
+     "url": "https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f14-1",
+     "kind": "cycle",
+     "title": "What an operator does all day",
+     "caption": "Without the operator, a custom resource is just stored data.",
+     "center": "operator",
+     "nodes": [
+      {
+       "label": "watch Backup objects",
+       "sub": "list and watch, like any controller"
+      },
+      {
+       "label": "compare spec with reality",
+       "tone": "accent"
+      },
+      {
+       "label": "act",
+       "sub": "run the backup job",
+       "note": "The operator holds the know-how: commands, order, retries."
+      },
+      {
+       "label": "write status",
+       "sub": "last run, result",
+       "note": "Status is how humans and tools see what happened."
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a14-1",
+     "type": "blanks",
+     "title": "Extending the API",
+     "lines": [
+      "For plural backups in group ops.example.com, the CRD must be named [[backups.ops.example.com]].",
+      "List the new resources with `kubectl api-resources --api-group=[[ops.example.com]]`.",
+      "Read a custom field's schema with `kubectl [[explain]] backup.spec`.",
+      "Controllers clean up outside resources before deletion with [[finalizers]]."
+     ],
+     "explain": "Custom resources get the whole API machinery: kubectl, RBAC, watches and validation."
+    }
    ]
   },
   {
@@ -425,6 +2436,224 @@
     "kubectl create clusterrolebinding ops --clusterrole=view --user=jane",
     "kubectl label ns apps pod-security.kubernetes.io/enforce=restricted",
     "kubectl certificate approve jane-csr"
+   ],
+   "concepts": [
+    "k8s.access-control",
+    "k8s.pod-security",
+    "k8s.network-policy",
+    "ops.least-privilege"
+   ],
+   "principles": [
+    "Every request passes three gates: who are you (authentication), may you do this (authorisation, usually RBAC), and does it meet policy (admission). Know which gate said no.",
+    "Least privilege applies to workloads too: every pod runs as a ServiceAccount, and its token is only as safe as the pod, so give each workload its own account with only the rights it needs.",
+    "Pods are processes on a shared kernel: run as non-root, drop capabilities, forbid privilege escalation and use read-only root filesystems so a compromise stays small.",
+    "The network is flat until you say otherwise: NetworkPolicies are allow-lists that apply only to the pods they select, and only with a CNI that enforces them."
+   ],
+   "underTheHood": [
+    "RBAC is additive: Roles and ClusterRoles list allowed verbs on resources, and bindings grant them to users, groups or ServiceAccounts. There are no deny rules, so effective rights are the union of every binding; a RoleBinding to a ClusterRole reuses it inside one namespace.",
+    "Admission runs after authorisation: mutating admission may change the object, then validating admission may reject it. Pod Security Admission reads namespace labels such as `pod-security.kubernetes.io/enforce: restricted` and rejects pods that break the profile.",
+    "The ServiceAccount tokens mounted into pods are short-lived, bound to the pod and refreshed by the kubelet; long-lived token Secrets are no longer created automatically."
+   ],
+   "practice": [
+    {
+     "title": "Grant exactly one right and prove it",
+     "predict": "A new ServiceAccount gets a Role that lists Secrets in 'default'. Can it list Secrets in 'kube-system'?",
+     "steps": "kubectl create sa reader -n default\nkubectl create role secret-reader -n default --verb=get,list --resource=secrets\nkubectl create rolebinding reader -n default --role=secret-reader --serviceaccount=default:reader\nkubectl auth can-i list secrets -n default --as=system:serviceaccount:default:reader\nkubectl auth can-i list secrets -n kube-system --as=system:serviceaccount:default:reader\nkubectl get clusterrolebindings -o wide | grep -E 'cluster-admin|system:masters'",
+     "explain": "Yes in default, no in kube-system: a Role and its RoleBinding only reach their own namespace. Because RBAC only adds rights, auditing means checking every binding that mentions a subject, including ClusterRoleBindings to cluster-admin."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Over-privileged service accounts",
+     "body": "Workloads often run with cluster-admin because 'it fixed the error', and one compromised pod then owns the cluster. Audit bindings, use one ServiceAccount per workload, and set `automountServiceAccountToken: false` where the API isn't needed."
+    },
+    {
+     "title": "Webhooks on the critical path",
+     "body": "Admission webhooks that are down or slow can block every deployment (failurePolicy: Fail) or silently skip checks (Ignore). Policies written in CEL run inside the API server instead, with no extra service to fail.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 release announcement",
+       "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    }
+   ],
+   "developments": [
+    {
+     "title": "User namespaces for pods are stable",
+     "date": "2026-04",
+     "body": "Kubernetes v1.36 made user namespaces stable: with `hostUsers: false`, root inside a pod maps to an unprivileged user on the node, so a container escape lands without host privileges.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 release announcement",
+       "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    },
+    {
+     "title": "Admission policies without webhooks",
+     "date": "2026-04",
+     "body": "The v1.36 release highlights mutating admission policies written in CEL as a native, high-performance alternative to mutating webhooks, removing a network hop and a failure point from every request.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 release announcement",
+       "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    },
+    {
+     "title": "External signing of ServiceAccount tokens is stable",
+     "date": "2026-04",
+     "body": "Clusters can hand ServiceAccount token signing to an external key-management system, so signing keys need not sit on control-plane disks.",
+     "sources": [
+      {
+       "title": "Kubernetes v1.36 release announcement",
+       "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Authenticate, authorise, admit is how API gateways, cloud IAM and database grants work too.",
+    "Mapping root inside to nobody outside is the isolation behind rootless Podman and user namespaces generally."
+   ],
+   "deeper": [
+    {
+     "title": "Using RBAC authorisation",
+     "url": "https://kubernetes.io/docs/reference/access-authn-authz/rbac/"
+    },
+    {
+     "title": "Pod Security Standards",
+     "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+    },
+    {
+     "title": "Network policies",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+    },
+    {
+     "title": "User namespaces",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f15-1",
+     "kind": "compare",
+     "title": "Three different questions of security",
+     "caption": "Each layer limits a different kind of damage from one compromised pod.",
+     "columns": [
+      {
+       "title": "RBAC",
+       "items": [
+        {
+         "label": "who may call the API, for what",
+         "sub": "Roles, bindings, ServiceAccounts",
+         "note": "Additive only: the union of every binding."
+        },
+        {
+         "label": "least privilege per workload",
+         "tone": "ok"
+        }
+       ]
+      },
+      {
+       "title": "Pod security",
+       "items": [
+        {
+         "label": "what a pod may do on its node",
+         "sub": "non-root, no privilege escalation, dropped capabilities"
+        },
+        {
+         "label": "Pod Security Admission",
+         "sub": "privileged, baseline, restricted",
+         "tone": "ok"
+        }
+       ]
+      },
+      {
+       "title": "Network policy",
+       "items": [
+        {
+         "label": "who may talk to whom",
+         "sub": "allow-lists per selected pod",
+         "note": "Only works with a CNI that enforces it."
+        },
+        {
+         "label": "default deny, then allow",
+         "tone": "ok"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a15-1",
+     "type": "blanks",
+     "title": "Least privilege, in practice",
+     "lines": [
+      "Check a ServiceAccount's rights with `kubectl auth [[can-i]] list secrets --as=system:serviceaccount:shop:api`.",
+      "Enforce the strictest profile with the namespace label pod-security.kubernetes.io/enforce=[[restricted]].",
+      "Stop a pod mounting an API token with automountServiceAccountToken: [[false]].",
+      "Map root inside a pod to an unprivileged host user with hostUsers: [[false]]."
+     ],
+     "explain": "Each setting removes one way a compromised pod could spread."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s15-1",
+     "title": "A crypto miner in the shop namespace",
+     "brief": "Cost alerts fire: CPU on the cluster has tripled. A pod called 'system-update' is mining cryptocurrency in the shop namespace. Nobody deployed it.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "First move?",
+       "choices": [
+        {
+         "label": "Find out how it got there: the audit log and the pod's ownerReferences show it was created by the web app's ServiceAccount.",
+         "to": "b",
+         "feedback": "Contain with knowledge, not by reflex."
+        },
+        {
+         "label": "Delete the pod and move on.",
+         "to": "bad",
+         "feedback": "Whatever created it still can, and will."
+        }
+       ]
+      },
+      "b": {
+       "text": "The web app's ServiceAccount is bound to cluster-admin (added a year ago to 'fix an error'). An attacker exploited the app and used its token.",
+       "choices": [
+        {
+         "label": "Remove the binding, rotate credentials the token could reach (Secrets), redeploy the patched app with its own minimal Role, then delete the miner and review the audit log for anything else.",
+         "to": "good"
+        },
+        {
+         "label": "Delete the miner and patch the app, but keep the binding because removing it might break something.",
+         "to": "ok",
+         "feedback": "The next exploit gets cluster-admin again."
+        }
+       ]
+      },
+      "good": {
+       "text": "The miner is gone, the app runs with get on two ConfigMaps only, and Secrets are rotated. The audit shows no other changes.",
+       "end": "good",
+       "debrief": "A pod's token is the pod's power. Least privilege decides whether one exploited app is a nuisance or a breach."
+      },
+      "ok": {
+       "text": "Quiet for a month, until the next vulnerability in the app.",
+       "end": "ok",
+       "debrief": "Fix the privilege, not just the symptom."
+      },
+      "bad": {
+       "text": "An hour later, two new miners appear under different names.",
+       "end": "bad",
+       "debrief": "Remove the attacker's way in before cleaning up what they did."
+      }
+     }
+    }
    ]
   },
   {
@@ -446,6 +2675,202 @@
     "sudo kubeadm join k8s-lb:6443 --token ... --discovery-token-ca-cert-hash sha256:... --control-plane --certificate-key ...",
     "ETCDCTL_API=3 etcdctl member list -w table (plus the cert flags)",
     "etcdutl snapshot restore /opt/etcd-backup.db --data-dir=/var/lib/etcd-restore"
+   ],
+   "concepts": [
+    "k8s.high-availability",
+    "k8s.etcd",
+    "ops.backup-recovery"
+   ],
+   "principles": [
+    "Availability comes from removing single points of failure: several API servers behind a load balancer, and an etcd cluster that survives losing members.",
+    "Consensus needs a majority: an etcd cluster of n members tolerates (n\u22121)/2 failures, so three survive one loss and five survive two, while even numbers add cost without adding tolerance.",
+    "Stateless parts scale out, state needs quorum: API servers are interchangeable, the scheduler and controller manager run active-passive with leader election, and etcd replicates with Raft.",
+    "High availability protects against failures, not mistakes: a bad change or a deleted namespace replicates instantly, so tested backups still matter."
+   ],
+   "underTheHood": [
+    "etcd uses Raft: one member leads, every write goes through it, and a write is committed only when a majority has stored it. If the leader fails, the others elect a new one; a minority can't elect a leader or accept writes, which is how split brain is avoided.",
+    "kube-scheduler and kube-controller-manager use Lease objects for leader election: every replica runs, one holds the lease and acts, and the others wait to take over.",
+    "With kubeadm, `--control-plane-endpoint` (a load balancer or DNS name) is written into every certificate and kubeconfig, which is why it has to be chosen before init: moving a cluster to an HA endpoint later is hard."
+   ],
+   "practice": [
+    {
+     "title": "Count the quorum",
+     "predict": "In a three-member etcd cluster, what happens to writes when one member stops, and when two stop?",
+     "steps": "sudo ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \\\n  --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt \\\n  --key=/etc/kubernetes/pki/etcd/server.key endpoint status --cluster -w table\nkubectl -n kube-system get lease kube-scheduler kube-controller-manager -o custom-columns=NAME:.metadata.name,HOLDER:.spec.holderIdentity",
+     "explain": "With one member down, two of three still form a majority and writes continue. With two down, the last member can't reach a majority, so the cluster refuses writes and kubectl changes fail until quorum returns. The leases show which control-plane node is acting for each leader-elected component."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Restores nobody has rehearsed",
+     "body": "Teams back up etcd but have never restored a cluster from it, so certificate paths, data directories and static pod edits are discovered during the outage. Practise the restore on a scratch cluster."
+    },
+    {
+     "title": "Correlated failures",
+     "body": "Three control-plane nodes in one rack, zone or hypervisor fail together. Spread members across failure domains, and remember that etcd is sensitive to disk latency: slow disks cause leader elections."
+    }
+   ],
+   "developments": [
+    {
+     "title": "etcd v3.7 completes the move off the v2 store",
+     "date": "2026-07",
+     "body": "etcd v3.7.0 removed the last remnants of the legacy v2 store, added RangeStream for large reads and completed a protobuf overhaul; etcd v3.4 reached end of life in May 2026.",
+     "sources": [
+      {
+       "title": "Announcing etcd v3.7.0",
+       "url": "https://kubernetes.io/blog/2026/07/08/announcing-etcd-3.7/"
+      },
+      {
+       "title": "Announcing etcd 3.7.0-beta.0",
+       "url": "https://kubernetes.io/blog/2026/05/20/etcd-370-beta/"
+      }
+     ]
+    }
+   ],
+   "transfer": [
+    "Majority quorum is how ZooKeeper, Consul and Raft-based databases avoid two leaders.",
+    "Leader election with leases is the same pattern as active-passive database failover and jobs that must run on only one host."
+   ],
+   "deeper": [
+    {
+     "title": "Creating highly available clusters with kubeadm",
+     "url": "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/"
+    },
+    {
+     "title": "The Raft consensus algorithm",
+     "url": "https://raft.github.io/"
+    },
+    {
+     "title": "etcd: disaster recovery",
+     "url": "https://etcd.io/docs/v3.6/op-guide/recovery/"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f16-1",
+     "kind": "compare",
+     "title": "Quorum by cluster size",
+     "caption": "n members tolerate (n\u22121)/2 failures, rounded down: use odd numbers.",
+     "columns": [
+      {
+       "title": "3 members",
+       "items": [
+        {
+         "label": "majority 2"
+        },
+        {
+         "label": "tolerates 1 failure",
+         "tone": "ok"
+        }
+       ]
+      },
+      {
+       "title": "4 members",
+       "items": [
+        {
+         "label": "majority 3"
+        },
+        {
+         "label": "tolerates 1 failure",
+         "note": "One more member, no more tolerance, and one more chance of failure.",
+         "tone": "warn"
+        }
+       ]
+      },
+      {
+       "title": "5 members",
+       "items": [
+        {
+         "label": "majority 3"
+        },
+        {
+         "label": "tolerates 2 failures",
+         "tone": "ok"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a16-1",
+     "type": "summary",
+     "title": "Consensus and high availability",
+     "sets": [
+      [
+       "A write in etcd is committed when a majority of members has stored it",
+       "A write is committed when the leader has stored it"
+      ],
+      [
+       "A minority partition can't accept writes",
+       "Both sides of a partition keep accepting writes"
+      ],
+      [
+       "kube-scheduler replicas use a Lease: one acts, the others wait",
+       "Every kube-scheduler replica schedules pods at the same time"
+      ],
+      [
+       "Backups protect against mistakes that replication copies instantly",
+       "With three members, etcd backups are unnecessary"
+      ]
+     ],
+     "explain": "Quorum prevents two truths; backups recover from a single wrong one."
+    }
+   ],
+   "scenarios": [
+    {
+     "id": "s16-1",
+     "title": "Two of three etcd members lost",
+     "brief": "A storage failure took out two of the three control-plane nodes. The third is up, but every kubectl change fails with 'etcdserver: request timed out'. Workloads are still running.",
+     "start": "a",
+     "nodes": {
+      "a": {
+       "text": "What is happening?",
+       "choices": [
+        {
+         "label": "The surviving member has no majority (1 of 3), so it can't commit writes.",
+         "to": "b",
+         "feedback": "Quorum, not a bug."
+        },
+        {
+         "label": "etcd is overloaded; restart it.",
+         "to": "bad",
+         "feedback": "A restart doesn't create a majority."
+        }
+       ]
+      },
+      "b": {
+       "text": "The two failed nodes won't return today. You have an etcd snapshot from 01:00 (it's now 06:30) and the third member's data is intact.",
+       "choices": [
+        {
+         "label": "Restore a new single-member cluster from the surviving member's data or the snapshot (`etcdutl snapshot restore`), point the static pod at it, verify, then rebuild and join new members.",
+         "to": "good"
+        },
+        {
+         "label": "Force the surviving member to act alone by editing its flags in place without a restore.",
+         "to": "ok",
+         "feedback": "Some force-new-cluster approaches work, but done ad hoc they risk data loss and are hard to repeat."
+        }
+       ]
+      },
+      "good": {
+       "text": "The control plane accepts changes again; new members join one at a time and the cluster is back to three.",
+       "end": "good",
+       "debrief": "Majority quorum protected consistency; a rehearsed restore turned an outage into a procedure."
+      },
+      "ok": {
+       "text": "The API comes back, but nobody is sure what state etcd is in or how to repeat the steps.",
+       "end": "ok",
+       "debrief": "Write and rehearse the restore runbook before you need it."
+      },
+      "bad": {
+       "text": "The restarted member still has no majority, and an hour has gone.",
+       "end": "bad",
+       "debrief": "Count the members before restarting anything."
+      }
+     }
+    }
    ]
   },
   {
@@ -470,6 +2895,96 @@
     "kubectl run tmp --rm -it --restart=Never --image=busybox:1.36 -- wget -qO- http://web",
     "kubectl get all -n <ns>",
     "kubectl explain deployment.spec.strategy --recursive"
+   ],
+   "concepts": [
+    "k8s.troubleshooting",
+    "ops.change-safety"
+   ],
+   "principles": [
+    "Verification is part of every task: check the end state with `get`, `describe` or a test pod, as a grader or an on-call engineer would.",
+    "Context is state: the wrong kubeconfig context or namespace makes correct commands do the wrong thing, so set it explicitly every time.",
+    "Triage by value: under time pressure, do what you can finish and verify, and come back to the rest.",
+    "Generate, don't type from memory: `kubectl create \u2026 --dry-run=client -o yaml` and `kubectl explain` produce correct structure quickly."
+   ],
+   "underTheHood": [
+    "kubectl's current context (cluster, user and default namespace) lives in kubeconfig. `kubectl config use-context` changes it for every later command, and `-n` overrides the namespace for one. Most exam slips, and many production incidents, are commands run against the wrong context.",
+    "Imperative commands are generators: `kubectl create deployment`, `kubectl expose`, `kubectl create role` and friends build the object for you, and `--dry-run=client -o yaml` turns that into a file you can edit and apply."
+   ],
+   "practice": [
+    {
+     "title": "Make the context visible",
+     "predict": "How can every command you type show which cluster and namespace it will hit?",
+     "steps": "kubectl config get-contexts\nkubectl config current-context\nkubectl config set-context --current --namespace=shop\nkubectl config view --minify -o jsonpath='{..namespace}'; echo\nexport PS1='[$(kubectl config current-context 2>/dev/null)] \\w \\$ '",
+     "explain": "A context bundles a cluster, a user and a namespace; setting the namespace on the context saves typing `-n`. A prompt that shows the context is a cheap guard against running a command on production by mistake."
+    }
+   ],
+   "challenges": [
+    {
+     "title": "Commands run in the wrong cluster",
+     "body": "Engineers juggling many contexts have deleted or scaled the wrong cluster. Keep separate kubeconfig files per environment, show the context in the prompt, and make production changes through GitOps."
+    },
+    {
+     "title": "Certification versus competence",
+     "body": "A performance-based exam shows you can work fast with a limited toolset. Running clusters also needs observability, upgrades, security reviews and incident practice that no exam fully tests."
+    }
+   ],
+   "transfer": [
+    "Checking the target before acting is the same habit as `whoami` before sudo, `terraform workspace show` before apply, and reading the hostname in the prompt before a reboot.",
+    "Triage by value under a timer is how incident commanders and exam candidates both win: stabilise what you can, then come back."
+   ],
+   "deeper": [
+    {
+     "title": "kubectl quick reference",
+     "url": "https://kubernetes.io/docs/reference/kubectl/quick-reference/"
+    },
+    {
+     "title": "Linux Foundation: important instructions for CKA and CKAD",
+     "url": "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad"
+    }
+   ],
+   "figures": [
+    {
+     "id": "f17-1",
+     "kind": "cycle",
+     "title": "The routine for every task",
+     "center": "every task",
+     "nodes": [
+      {
+       "label": "switch context",
+       "sub": "the one the task names",
+       "note": "The commonest way to lose marks, and production clusters."
+      },
+      {
+       "label": "generate",
+       "sub": "--dry-run=client -o yaml"
+      },
+      {
+       "label": "edit and apply",
+       "tone": "accent"
+      },
+      {
+       "label": "verify",
+       "sub": "get, describe, a test pod",
+       "tone": "ok"
+      }
+     ]
+    }
+   ],
+   "activities": [
+    {
+     "id": "a17-1",
+     "type": "sequence",
+     "title": "Work one exam task",
+     "steps": [
+      "Read the task and note its context and namespace",
+      "Run the `kubectl config use-context` command it gives",
+      "Generate a starting manifest with `--dry-run=client -o yaml`",
+      "Edit, then apply it",
+      "Verify the end state with `get`, `describe` or a test pod",
+      "Move on, flagging anything to revisit"
+     ],
+     "explain": "The same routine (target, act, verify, record) is how changes are made safely in production."
+    }
    ]
   }
  ],
@@ -1324,7 +3839,8 @@
     "kube-proxy"
    ],
    "answer": 1,
-   "explanation": "The scheduler filters and scores nodes then writes nodeName; the kubelet on that node starts it."
+   "explanation": "The scheduler filters and scores nodes then writes nodeName; the kubelet on that node starts it.",
+   "kind": "recall"
   },
   {
    "id": "q1",
@@ -1337,7 +3853,8 @@
     "The container runtime"
    ],
    "answer": 1,
-   "explanation": "etcd is the key-value store; only the API server reads and writes it."
+   "explanation": "etcd is the key-value store; only the API server reads and writes it.",
+   "kind": "recall"
   },
   {
    "id": "q2",
@@ -1350,7 +3867,8 @@
     "The same image"
    ],
    "answer": 2,
-   "explanation": "Containers in a Pod reach each other on localhost and can mount the same volumes."
+   "explanation": "Containers in a Pod reach each other on localhost and can mount the same volumes.",
+   "kind": "recall"
   },
   {
    "id": "q3",
@@ -1363,7 +3881,8 @@
     "Re-run kubeadm init"
    ],
    "answer": 1,
-   "explanation": "Nodes report NotReady until a network plugin is configured."
+   "explanation": "Nodes report NotReady until a network plugin is configured.",
+   "kind": "diagnose"
   },
   {
    "id": "q4",
@@ -1376,7 +3895,8 @@
     "upgrade apply \u2192 kubeadm package \u2192 kubelet"
    ],
    "answer": 1,
-   "explanation": "kubeadm must be upgraded first; kubelet is upgraded after apply with the node drained."
+   "explanation": "kubeadm must be upgraded first; kubelet is upgraded after apply with the node drained.",
+   "kind": "recall"
   },
   {
    "id": "q5",
@@ -1389,7 +3909,8 @@
     "SELinux enforcing"
    ],
    "answer": 2,
-   "explanation": "kubeadm defaults kubelet to the systemd cgroup driver; containerd must match and swap must be off by default."
+   "explanation": "kubeadm defaults kubelet to the systemd cgroup driver; containerd must match and swap must be off by default.",
+   "kind": "recall"
   },
   {
    "id": "q6",
@@ -1402,7 +3923,8 @@
     "--insecure-skip-tls-verify only"
    ],
    "answer": 1,
-   "explanation": "etcd uses mutual TLS; supply the CA, client cert and key."
+   "explanation": "etcd uses mutual TLS; supply the CA, client cert and key.",
+   "kind": "recall"
   },
   {
    "id": "q7",
@@ -1415,7 +3937,8 @@
     "Upgrade workers first"
    ],
    "answer": 1,
-   "explanation": "kubeadm supports one minor version jump at a time."
+   "explanation": "kubeadm supports one minor version jump at a time.",
+   "kind": "design"
   },
   {
    "id": "q8",
@@ -1428,7 +3951,8 @@
     "kubectl upgrade"
    ],
    "answer": 1,
-   "explanation": "`kubeadm upgrade apply` is for the first control plane; others use `kubeadm upgrade node`."
+   "explanation": "`kubeadm upgrade apply` is for the first control plane; others use `kubeadm upgrade node`.",
+   "kind": "recall"
   },
   {
    "id": "q9",
@@ -1441,7 +3965,8 @@
     "kubectl rollout restart"
    ],
    "answer": 1,
-   "explanation": "Static Pods are managed by the kubelet watching that directory."
+   "explanation": "Static Pods are managed by the kubelet watching that directory.",
+   "kind": "recall"
   },
   {
    "id": "q10",
@@ -1454,7 +3979,8 @@
     "CoreDNS"
    ],
    "answer": 2,
-   "explanation": "The kubelet must exist to run static Pods, so it runs under systemd."
+   "explanation": "The kubelet must exist to run static Pods, so it runs under systemd.",
+   "kind": "recall"
   },
   {
    "id": "q11",
@@ -1467,7 +3993,8 @@
     "helm status"
    ],
    "answer": 1,
-   "explanation": "crictl talks to the runtime directly on the node."
+   "explanation": "crictl talks to the runtime directly on the node.",
+   "kind": "diagnose"
   },
   {
    "id": "q12",
@@ -1480,7 +4007,8 @@
     "Ingress"
    ],
    "answer": 1,
-   "explanation": "Pod networking is the CNI's job; kube-proxy handles Service VIPs."
+   "explanation": "Pod networking is the CNI's job; kube-proxy handles Service VIPs.",
+   "kind": "recall"
   },
   {
    "id": "q13",
@@ -1493,7 +4021,8 @@
     "Ignored"
    ],
    "answer": 1,
-   "explanation": "Native sidecars start before app containers and keep running."
+   "explanation": "Native sidecars start before app containers and keep running.",
+   "kind": "recall"
   },
   {
    "id": "q14",
@@ -1506,7 +4035,8 @@
     "policy/v1"
    ],
    "answer": 2,
-   "explanation": "NetworkPolicy and Ingress live in networking.k8s.io/v1."
+   "explanation": "NetworkPolicy and Ingress live in networking.k8s.io/v1.",
+   "kind": "recall"
   },
   {
    "id": "q15",
@@ -1519,7 +4049,8 @@
     "kubectl whoami"
    ],
    "answer": 1,
-   "explanation": "`--as` impersonates the user for the check."
+   "explanation": "`--as` impersonates the user for the check.",
+   "kind": "recall"
   },
   {
    "id": "q16",
@@ -1532,7 +4063,8 @@
     "Role"
    ],
    "answer": 2,
-   "explanation": "PVs are cluster resources; PVCs bind to them from a namespace."
+   "explanation": "PVs are cluster resources; PVCs bind to them from a namespace.",
+   "kind": "recall"
   },
   {
    "id": "q17",
@@ -1545,7 +4077,8 @@
     "token"
    ],
    "answer": 0,
-   "explanation": "Contexts combine cluster, user and optional namespace."
+   "explanation": "Contexts combine cluster, user and optional namespace.",
+   "kind": "recall"
   },
   {
    "id": "q18",
@@ -1558,7 +4091,8 @@
     "ReplicaSet"
    ],
    "answer": 1,
-   "explanation": "DaemonSets schedule a Pod on each matching node, including new ones."
+   "explanation": "DaemonSets schedule a Pod on each matching node, including new ones.",
+   "kind": "recall"
   },
   {
    "id": "q19",
@@ -1571,7 +4105,8 @@
     "db1, db2, db3"
    ],
    "answer": 1,
-   "explanation": "Ordinal, stable names."
+   "explanation": "Ordinal, stable names.",
+   "kind": "recall"
   },
   {
    "id": "q20",
@@ -1584,7 +4119,8 @@
     "Pod anti-affinity"
    ],
    "answer": 1,
-   "explanation": "Utilisation is computed against requests from metrics-server data."
+   "explanation": "Utilisation is computed against requests from metrics-server data.",
+   "kind": "diagnose"
   },
   {
    "id": "q21",
@@ -1597,7 +4133,8 @@
     "replicas"
    ],
    "answer": 1,
-   "explanation": "parallelism controls concurrency; completions the total successes needed."
+   "explanation": "parallelism controls concurrency; completions the total successes needed.",
+   "kind": "recall"
   },
   {
    "id": "q22",
@@ -1610,7 +4147,8 @@
     "Changing replicas"
    ],
    "answer": 1,
-   "explanation": "Only Pod template changes create a new ReplicaSet."
+   "explanation": "Only Pod template changes create a new ReplicaSet.",
+   "kind": "explain"
   },
   {
    "id": "q23",
@@ -1623,7 +4161,8 @@
     "50%"
    ],
    "answer": 2,
-   "explanation": "Both maxSurge and maxUnavailable default to 25%."
+   "explanation": "Both maxSurge and maxUnavailable default to 25%.",
+   "kind": "recall"
   },
   {
    "id": "q24",
@@ -1636,7 +4175,8 @@
     "Canary"
    ],
    "answer": 1,
-   "explanation": "Recreate kills old Pods before starting new ones."
+   "explanation": "Recreate kills old Pods before starting new ones.",
+   "kind": "recall"
   },
   {
    "id": "q25",
@@ -1649,7 +4189,8 @@
     "kubectl set revision 3"
    ],
    "answer": 0,
-   "explanation": "rollout undo with --to-revision."
+   "explanation": "rollout undo with --to-revision.",
+   "kind": "recall"
   },
   {
    "id": "q26",
@@ -1662,7 +4203,8 @@
     "Restart"
    ],
    "answer": 1,
-   "explanation": "Orphaned Pods survive and can be adopted by a new RS with the same selector."
+   "explanation": "Orphaned Pods survive and can be adopted by a new RS with the same selector.",
+   "kind": "predict"
   },
   {
    "id": "q27",
@@ -1675,7 +4217,8 @@
     "helm show values"
    ],
    "answer": 1,
-   "explanation": "helm template renders manifests client-side."
+   "explanation": "helm template renders manifests client-side.",
+   "kind": "recall"
   },
   {
    "id": "q28",
@@ -1688,7 +4231,8 @@
     "-e key=value"
    ],
    "answer": 1,
-   "explanation": "--set or -f file.yaml."
+   "explanation": "--set or -f file.yaml.",
+   "kind": "recall"
   },
   {
    "id": "q29",
@@ -1701,7 +4245,8 @@
     "helm apply -k"
    ],
    "answer": 1,
-   "explanation": "-k builds the kustomization then applies it."
+   "explanation": "-k builds the kustomization then applies it.",
+   "kind": "recall"
   },
   {
    "id": "q30",
@@ -1714,7 +4259,8 @@
     "commonPrefix"
    ],
    "answer": 0,
-   "explanation": "namePrefix (and nameSuffix) transform names."
+   "explanation": "namePrefix (and nameSuffix) transform names.",
+   "kind": "recall"
   },
   {
    "id": "q31",
@@ -1727,7 +4273,8 @@
     "Retain policy"
    ],
    "answer": 1,
-   "explanation": "Binding waits for a consuming Pod so topology can be respected."
+   "explanation": "Binding waits for a consuming Pod so topology can be respected.",
+   "kind": "diagnose"
   },
   {
    "id": "q32",
@@ -1740,7 +4287,8 @@
     "RWOP"
    ],
    "answer": 3,
-   "explanation": "ReadWriteOncePod restricts to one Pod; RWO is one node."
+   "explanation": "ReadWriteOncePod restricts to one Pod; RWO is one node.",
+   "kind": "recall"
   },
   {
    "id": "q33",
@@ -1753,7 +4301,8 @@
     "Failed"
    ],
    "answer": 2,
-   "explanation": "Released: data kept, needs manual cleanup before reuse."
+   "explanation": "Released: data kept, needs manual cleanup before reuse.",
+   "kind": "predict"
   },
   {
    "id": "q34",
@@ -1766,7 +4315,8 @@
     "nfs"
    ],
    "answer": 1,
-   "explanation": "emptyDir is ephemeral scratch space."
+   "explanation": "emptyDir is ephemeral scratch space.",
+   "kind": "recall"
   },
   {
    "id": "q35",
@@ -1779,7 +4329,8 @@
     "Not possible"
    ],
    "answer": 1,
-   "explanation": "Online expansion works when the class allows it."
+   "explanation": "Online expansion works when the class allows it.",
+   "kind": "recall"
   },
   {
    "id": "q36",
@@ -1792,7 +4343,8 @@
     "Hex"
    ],
    "answer": 1,
-   "explanation": "Use stringData for plain text instead."
+   "explanation": "Use stringData for plain text instead.",
+   "kind": "recall"
   },
   {
    "id": "q37",
@@ -1805,7 +4357,8 @@
     "ExternalName"
    ],
    "answer": 1,
-   "explanation": "ClusterIP is internal-only."
+   "explanation": "ClusterIP is internal-only.",
+   "kind": "recall"
   },
   {
    "id": "q38",
@@ -1818,7 +4371,8 @@
     "etcd"
    ],
    "answer": 1,
-   "explanation": "A selector mismatch (or unready Pods) leaves endpoints empty."
+   "explanation": "A selector mismatch (or unready Pods) leaves endpoints empty.",
+   "kind": "diagnose"
   },
   {
    "id": "q39",
@@ -1831,7 +4385,8 @@
     "The DNS port"
    ],
    "answer": 2,
-   "explanation": "port is the Service's; targetPort is the backend's."
+   "explanation": "port is the Service's; targetPort is the backend's.",
+   "kind": "recall"
   },
   {
    "id": "q40",
@@ -1844,7 +4399,8 @@
     "api.svc.shop"
    ],
    "answer": 1,
-   "explanation": "<svc>.<ns>.svc.<cluster-domain>"
+   "explanation": "<svc>.<ns>.svc.<cluster-domain>",
+   "kind": "recall"
   },
   {
    "id": "q41",
@@ -1857,7 +4413,8 @@
     "ClusterIP"
    ],
    "answer": 1,
-   "explanation": "Headless Services publish Pod IPs directly."
+   "explanation": "Headless Services publish Pod IPs directly.",
+   "kind": "recall"
   },
   {
    "id": "q42",
@@ -1870,7 +4427,8 @@
     "PV status"
    ],
    "answer": 1,
-   "explanation": "Ingress objects need a controller to implement them."
+   "explanation": "Ingress objects need a controller to implement them.",
+   "kind": "diagnose"
   },
   {
    "id": "q43",
@@ -1883,7 +4441,8 @@
     "Service"
    ],
    "answer": 1,
-   "explanation": "Gateway declares listeners; routes attach to it."
+   "explanation": "Gateway declares listeners; routes attach to it.",
+   "kind": "recall"
   },
   {
    "id": "q44",
@@ -1896,7 +4455,8 @@
     "ingressClassName"
    ],
    "answer": 1,
-   "explanation": "parentRefs reference the Gateway (and optionally a listener sectionName)."
+   "explanation": "parentRefs reference the Gateway (and optionally a listener sectionName).",
+   "kind": "recall"
   },
   {
    "id": "q45",
@@ -1909,7 +4469,8 @@
     "pathType Exact"
    ],
    "answer": 0,
-   "explanation": "Weighted backendRefs split traffic."
+   "explanation": "Weighted backendRefs split traffic.",
+   "kind": "recall"
   },
   {
    "id": "q46",
@@ -1922,7 +4483,8 @@
     "priorityClassName"
    ],
    "answer": 1,
-   "explanation": "nodeSelector: {disk: ssd}."
+   "explanation": "nodeSelector: {disk: ssd}.",
+   "kind": "recall"
   },
   {
    "id": "q47",
@@ -1935,7 +4497,8 @@
     "Evict"
    ],
    "answer": 2,
-   "explanation": "NoExecute evicts Pods lacking a matching toleration."
+   "explanation": "NoExecute evicts Pods lacking a matching toleration.",
+   "kind": "recall"
   },
   {
    "id": "q48",
@@ -1948,7 +4511,8 @@
     "Is a node label"
    ],
    "answer": 1,
-   "explanation": "Combine with affinity to force placement."
+   "explanation": "Combine with affinity to force placement.",
+   "kind": "recall"
   },
   {
    "id": "q49",
@@ -1961,7 +4525,8 @@
     "Nothing"
    ],
    "answer": 1,
-   "explanation": "Memory isn't compressible; the container is killed."
+   "explanation": "Memory isn't compressible; the container is killed.",
+   "kind": "predict"
   },
   {
    "id": "q50",
@@ -1974,7 +4539,8 @@
     "HPA"
    ],
    "answer": 1,
-   "explanation": "LimitRange can set defaultRequest and default limits."
+   "explanation": "LimitRange can set defaultRequest and default limits.",
+   "kind": "recall"
   },
   {
    "id": "q51",
@@ -1987,7 +4553,8 @@
     "taints"
    ],
    "answer": 1,
-   "explanation": "Anti-affinity on hostname keeps them apart."
+   "explanation": "Anti-affinity on hostname keeps them apart.",
+   "kind": "design"
   },
   {
    "id": "q52",
@@ -2000,7 +4567,8 @@
     "kubectl get svc"
    ],
    "answer": 0,
-   "explanation": "See why the last run exited."
+   "explanation": "See why the last run exited.",
+   "kind": "diagnose"
   },
   {
    "id": "q53",
@@ -2013,7 +4581,8 @@
     "Change image"
    ],
    "answer": 1,
-   "explanation": "Scheduling uses requests."
+   "explanation": "Scheduling uses requests.",
+   "kind": "diagnose"
   },
   {
    "id": "q54",
@@ -2026,7 +4595,8 @@
     "Delete the node"
    ],
    "answer": 1,
-   "explanation": "Start and enable kubelet; read logs for config errors."
+   "explanation": "Start and enable kubelet; read logs for config errors.",
+   "kind": "diagnose"
   },
   {
    "id": "q55",
@@ -2039,7 +4609,8 @@
     "kube-proxy down"
    ],
    "answer": 1,
-   "explanation": "top relies on the metrics.k8s.io API from metrics-server."
+   "explanation": "top relies on the metrics.k8s.io API from metrics-server.",
+   "kind": "diagnose"
   },
   {
    "id": "q56",
@@ -2052,7 +4623,8 @@
     "/etc/cni/net.d"
    ],
    "answer": 0,
-   "explanation": "The API server is a static Pod defined there."
+   "explanation": "The API server is a static Pod defined there.",
+   "kind": "recall"
   },
   {
    "id": "q57",
@@ -2065,7 +4637,8 @@
     "kubectl exec logs"
    ],
    "answer": 1,
-   "explanation": "-c selects the container."
+   "explanation": "-c selects the container.",
+   "kind": "recall"
   },
   {
    "id": "q58",
@@ -2078,7 +4651,8 @@
     "Registry unreachable"
    ],
    "answer": 2,
-   "explanation": "Limits matter after the container starts, not when pulling."
+   "explanation": "Limits matter after the container starts, not when pulling.",
+   "kind": "diagnose"
   },
   {
    "id": "q59",
@@ -2091,7 +4665,8 @@
     "kubectl cp"
    ],
    "answer": 1,
-   "explanation": "Ephemeral containers via kubectl debug."
+   "explanation": "Ephemeral containers via kubectl debug.",
+   "kind": "recall"
   },
   {
    "id": "q60",
@@ -2104,7 +4679,8 @@
     "Backup.ops"
    ],
    "answer": 2,
-   "explanation": "<plural>.<group>"
+   "explanation": "<plural>.<group>",
+   "kind": "recall"
   },
   {
    "id": "q61",
@@ -2117,7 +4693,8 @@
     "A ConfigMap"
    ],
    "answer": 1,
-   "explanation": "CRDs only store data; controllers act."
+   "explanation": "CRDs only store data; controllers act.",
+   "kind": "recall"
   },
   {
    "id": "q62",
@@ -2130,7 +4707,8 @@
     "Admission \u2192 AuthZ \u2192 AuthN"
    ],
    "answer": 1,
-   "explanation": "Who are you, are you allowed, then policy/mutation."
+   "explanation": "Who are you, are you allowed, then policy/mutation.",
+   "kind": "recall"
   },
   {
    "id": "q63",
@@ -2143,7 +4721,8 @@
     "Edit the ClusterRole"
    ],
    "answer": 1,
-   "explanation": "RoleBinding + ClusterRole scopes permissions to one namespace."
+   "explanation": "RoleBinding + ClusterRole scopes permissions to one namespace.",
+   "kind": "design"
   },
   {
    "id": "q64",
@@ -2156,7 +4735,8 @@
     "pod-security.kubernetes.io/audit=baseline"
    ],
    "answer": 0,
-   "explanation": "PSA uses enforce/audit/warn labels with privileged/baseline/restricted."
+   "explanation": "PSA uses enforce/audit/warn labels with privileged/baseline/restricted.",
+   "kind": "recall"
   },
   {
    "id": "q65",
@@ -2169,7 +4749,8 @@
     "No effect"
    ],
    "answer": 1,
-   "explanation": "Selected + no rules = default deny for that direction."
+   "explanation": "Selected + no rules = default deny for that direction.",
+   "kind": "predict"
   },
   {
    "id": "q66",
@@ -2182,7 +4763,8 @@
     "Only namespace counts"
    ],
    "answer": 1,
-   "explanation": "Same item = AND; separate items = OR. A classic exam trap."
+   "explanation": "Same item = AND; separate items = OR. A classic exam trap.",
+   "kind": "explain"
   },
   {
    "id": "q67",
@@ -2195,7 +4777,8 @@
     "kube-proxy in IPVS mode"
    ],
    "answer": 0,
-   "explanation": "Enforcement is the CNI's job."
+   "explanation": "Enforcement is the CNI's job.",
+   "kind": "diagnose"
   },
   {
    "id": "q68",
@@ -2208,7 +4791,8 @@
     "fsGroup"
    ],
    "answer": 1,
-   "explanation": "It sets no_new_privs on the process."
+   "explanation": "It sets no_new_privs on the process.",
+   "kind": "recall"
   },
   {
    "id": "q69",
@@ -2221,7 +4805,8 @@
     "5"
    ],
    "answer": 1,
-   "explanation": "Quorum of 3 is 2, so one may fail. 4 also tolerates only one."
+   "explanation": "Quorum of 3 is 2, so one may fail. 4 also tolerates only one.",
+   "kind": "recall"
   },
   {
    "id": "q70",
@@ -2234,7 +4819,8 @@
     "--control-plane-only"
    ],
    "answer": 0,
-   "explanation": "Then join with --certificate-key."
+   "explanation": "Then join with --certificate-key.",
+   "kind": "recall"
   },
   {
    "id": "q71",
@@ -2247,7 +4833,8 @@
     "CoreDNS"
    ],
    "answer": 1,
-   "explanation": "So any API server failure is tolerated."
+   "explanation": "So any API server failure is tolerated.",
+   "kind": "design"
   },
   {
    "id": "q72",
@@ -2260,7 +4847,8 @@
     "Skip all low tasks"
    ],
    "answer": 1,
-   "explanation": "Time is the scarcest resource; partial credit elsewhere is worth more."
+   "explanation": "Time is the scarcest resource; partial credit elsewhere is worth more.",
+   "kind": "recall"
   },
   {
    "id": "q73",
@@ -2273,7 +4861,8 @@
     "kubectl get deploy -o json"
    ],
    "answer": 1,
-   "explanation": "Imperative generation, then edit."
+   "explanation": "Imperative generation, then edit.",
+   "kind": "recall"
   },
   {
    "id": "q74",
@@ -2287,7 +4876,8 @@
    ],
    "answer": 1,
    "explanation": "CRDs live in the chart's crds/ folder and are only rendered by template with --include-crds.",
-   "hot": true
+   "hot": true,
+   "kind": "explain"
   },
   {
    "id": "q75",
@@ -2301,7 +4891,8 @@
    ],
    "answer": 0,
    "explanation": "Skipping avoids ownership conflicts with CRDs installed another way.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q76",
@@ -2315,7 +4906,8 @@
    ],
    "answer": 1,
    "explanation": "helm list and history are about installed releases, not chart versions.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q77",
@@ -2329,7 +4921,8 @@
    ],
    "answer": 0,
    "explanation": "The top-level namespace field overrides it for all resources.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q78",
@@ -2343,7 +4936,8 @@
    ],
    "answer": 1,
    "explanation": "TLS terminates at the Gateway listener; the HTTPRoute only routes.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q79",
@@ -2357,7 +4951,8 @@
    ],
    "answer": 1,
    "explanation": "allowedRoutes defaults to Same; set from: All or a Selector.",
-   "hot": true
+   "hot": true,
+   "kind": "diagnose"
   },
   {
    "id": "q80",
@@ -2371,7 +4966,8 @@
    ],
    "answer": 1,
    "explanation": "GatewayClass names the controller implementation.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q81",
@@ -2385,7 +4981,8 @@
    ],
    "answer": 1,
    "explanation": "Preemption evicts lower-priority Pods to make room.",
-   "hot": true
+   "hot": true,
+   "kind": "predict"
   },
   {
    "id": "q82",
@@ -2399,7 +4996,8 @@
    ],
    "answer": 1,
    "explanation": "Useful to read suggested requests safely.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q83",
@@ -2413,7 +5011,8 @@
    ],
    "answer": 1,
    "explanation": "HPA changes replica count from utilisation, VPA changes the requests that utilisation is measured against.",
-   "hot": true
+   "hot": true,
+   "kind": "predict"
   },
   {
    "id": "q84",
@@ -2427,7 +5026,8 @@
    ],
    "answer": 0,
    "explanation": "With more than one runtime socket present, kubeadm must be told which one.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q85",
@@ -2441,7 +5041,8 @@
    ],
    "answer": 0,
    "explanation": "sysctl --system reloads all configuration files.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q86",
@@ -2455,7 +5056,8 @@
    ],
    "answer": 1,
    "explanation": "Edit the ipPools cidr before creating the custom resources.",
-   "hot": true
+   "hot": true,
+   "kind": "diagnose"
   },
   {
    "id": "q87",
@@ -2469,7 +5071,8 @@
    ],
    "answer": 1,
    "explanation": "emptyDir is shared by all containers in the Pod.",
-   "hot": true
+   "hot": true,
+   "kind": "design"
   },
   {
    "id": "q88",
@@ -2483,7 +5086,8 @@
    ],
    "answer": 1,
    "explanation": "explain works for CRDs that publish an OpenAPI schema.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q89",
@@ -2497,7 +5101,8 @@
    ],
    "answer": 1,
    "explanation": "Every namespace automatically carries that label.",
-   "hot": true
+   "hot": true,
+   "kind": "design"
   },
   {
    "id": "q90",
@@ -2511,7 +5116,8 @@
    ],
    "answer": 1,
    "explanation": "Removing claimRef makes the PV Available again.",
-   "hot": true
+   "hot": true,
+   "kind": "recall"
   },
   {
    "id": "q91",
@@ -2525,7 +5131,8 @@
    ],
    "answer": 1,
    "explanation": "Events like 'Insufficient cpu' come from the scheduler; silence means it isn't running.",
-   "hot": true
+   "hot": true,
+   "kind": "diagnose"
   },
   {
    "id": "q92",
@@ -2539,7 +5146,246 @@
    ],
    "answer": 0,
    "explanation": "Check CoreDNS is running, then its endpoints and Corefile.",
-   "hot": true
+   "hot": true,
+   "kind": "diagnose"
+  },
+  {
+   "id": "ll1-1",
+   "chapter": 1,
+   "kind": "explain",
+   "question": "Why is `kubectl explain` more reliable than a blog post when you write a manifest?",
+   "options": [
+    "It reads the schema from the API server you're connected to, so it matches that cluster's version",
+    "It is refreshed weekly from kubernetes.io",
+    "It checks your manifest against the CKA syllabus",
+    "It caches the newest schema from GitHub"
+   ],
+   "answer": 0,
+   "explanation": "explain asks the cluster itself for the OpenAPI schema, so fields, types and defaults match the version you are running."
+  },
+  {
+   "id": "ll2-1",
+   "chapter": 2,
+   "kind": "predict",
+   "question": "A node running 3 of a Deployment's 5 pods loses power. What happens?",
+   "options": [
+    "Once the node is marked unreachable and its pods are evicted, the ReplicaSet controller creates 3 replacements elsewhere",
+    "The scheduler moves the running containers to other nodes at once",
+    "Nothing until someone runs `kubectl rollout restart`",
+    "The Deployment is marked failed and scaled down to 2"
+   ],
+   "answer": 0,
+   "explanation": "Nothing is 'moved': controllers notice fewer ready pods than desired and create new ones, which the scheduler places. Pods on an unreachable node are evicted after the default toleration of 300 seconds."
+  },
+  {
+   "id": "ll3-1",
+   "chapter": 3,
+   "kind": "diagnose",
+   "question": "A kubeadm cluster that has never been upgraded stops answering kubectl almost exactly a year after it was built, with certificate errors in the API server's log. What fixes it?",
+   "options": [
+    "Renew the certificates with `kubeadm certs renew all` and restart the control-plane static pods",
+    "Reinstall the CNI plug-in",
+    "Restore etcd from the latest snapshot",
+    "Delete and recreate the admin ServiceAccount"
+   ],
+   "answer": 0,
+   "explanation": "kubeadm's component certificates last one year. Renewing them (or upgrading, which renews them) and restarting the static pods restores service."
+  },
+  {
+   "id": "ll4-1",
+   "chapter": 4,
+   "kind": "predict",
+   "question": "etcd on a single-control-plane cluster crashes. What do users of applications already running in the cluster notice straight away?",
+   "options": [
+    "Usually nothing: running pods and Services keep working, but no changes can be made until etcd is back",
+    "Every pod is stopped by its kubelet within a minute",
+    "All Service IPs stop routing",
+    "Nodes reboot to recover"
+   ],
+   "answer": 0,
+   "explanation": "Kubelets keep their pods running and kube-proxy's rules stay in place; only the API, and with it scheduling, scaling and deployments, stops."
+  },
+  {
+   "id": "ll5-1",
+   "chapter": 5,
+   "kind": "explain",
+   "question": "Two controllers update the same object at nearly the same moment. Why doesn't one silently overwrite the other?",
+   "options": [
+    "Each update carries the resourceVersion it read; the API server rejects the stale one with a conflict, and that controller re-reads and retries",
+    "The API server queues them and applies both in order",
+    "etcd merges the two changes field by field",
+    "Only one controller may watch each object type"
+   ],
+   "answer": 0,
+   "explanation": "This is optimistic concurrency: writes based on an out-of-date read fail with a 409 Conflict instead of losing data."
+  },
+  {
+   "id": "ll6-1",
+   "chapter": 6,
+   "kind": "design",
+   "question": "A three-member message broker needs stable network identities and its own disk per member. Which object fits?",
+   "options": [
+    "A StatefulSet with volumeClaimTemplates and a headless Service",
+    "A Deployment with three replicas sharing one ReadWriteMany volume",
+    "A DaemonSet so each node runs one broker",
+    "Three bare pods with hostPath volumes"
+   ],
+   "answer": 0,
+   "explanation": "StatefulSets give each member a stable name (broker-0, broker-1, \u2026), a stable DNS entry through the headless Service, and its own claim that follows it across restarts."
+  },
+  {
+   "id": "ll7-1",
+   "chapter": 7,
+   "kind": "predict",
+   "question": "A Deployment has 10 replicas, maxSurge 0 and maxUnavailable 1. The new image crashes on start. Where does it settle?",
+   "options": [
+    "9 old pods serving and 1 crashing new pod; the rollout stalls",
+    "All 10 pods replaced and crashing",
+    "No change: maxSurge 0 blocks any update",
+    "It rolls back automatically after 10 minutes"
+   ],
+   "answer": 0,
+   "explanation": "With no surge, one old pod is removed to make room for one new pod. The new pod never becomes ready, so nothing else is replaced. Deployments report the stall but don't roll back on their own."
+  },
+  {
+   "id": "ll8-1",
+   "chapter": 8,
+   "kind": "explain",
+   "question": "Why doesn't Helm upgrade or delete the CRDs in a chart's crds/ directory?",
+   "options": [
+    "Deleting or replacing a CRD can delete every custom resource of that kind across the cluster, so Helm leaves them alone after install",
+    "CRDs are cluster-scoped and Helm only manages namespaced objects",
+    "The template engine can't render CRDs",
+    "Kubernetes forbids changes to a CRD once created"
+   ],
+   "answer": 0,
+   "explanation": "A CRD owns all objects of its kind. Helm installs crds/ once and leaves later changes to you, which is why many charts ship CRDs separately."
+  },
+  {
+   "id": "ll9-1",
+   "chapter": 9,
+   "kind": "predict",
+   "question": "An app reads a ConfigMap value through an environment variable. You change the ConfigMap. When does the app see the new value?",
+   "options": [
+    "Only after its container restarts: environment variables are fixed at start",
+    "Within about a minute, like a mounted file",
+    "Immediately, because the kubelet watches ConfigMaps",
+    "Never, unless the ConfigMap is deleted and recreated"
+   ],
+   "answer": 0,
+   "explanation": "Environment variables are copied into the process when it starts. Mounted files are refreshed eventually; subPath mounts never are."
+  },
+  {
+   "id": "ll10-1",
+   "chapter": 10,
+   "kind": "diagnose",
+   "question": "From a pod, `curl http://api` fails but `curl http://10.96.0.45` (the Service's ClusterIP) works. Where is the problem?",
+   "options": [
+    "Name resolution: check CoreDNS and the pod's /etc/resolv.conf",
+    "The Service has no endpoints",
+    "kube-proxy's rules are missing",
+    "The pods' readiness probe is failing"
+   ],
+   "answer": 0,
+   "explanation": "The ClusterIP path works, so endpoints and proxy rules are fine. Only the name fails: DNS."
+  },
+  {
+   "id": "ll11-1",
+   "chapter": 11,
+   "kind": "design",
+   "question": "A platform team runs shared Gateways in 'infra'; app teams keep routes in their own namespaces. How do you let only the 'shop' namespace attach routes to the production listener?",
+   "options": [
+    "Set the listener's allowedRoutes to select the shop namespace",
+    "Give the shop team edit rights on the Gateway",
+    "Create the HTTPRoute in the infra namespace",
+    "Add a ReferenceGrant in the shop namespace"
+   ],
+   "answer": 0,
+   "explanation": "allowedRoutes on each listener decides which namespaces' routes may attach. ReferenceGrant is for references to objects in another namespace, such as a backend Service or a certificate Secret."
+  },
+  {
+   "id": "ll12-1",
+   "chapter": 12,
+   "kind": "predict",
+   "question": "A container has a CPU limit of 500m and runs a busy loop. What happens when it tries to use two CPUs?",
+   "options": [
+    "It is throttled to half a CPU on average; it isn't killed",
+    "It is OOM-killed and restarted",
+    "The pod is evicted from the node",
+    "The scheduler moves it to a bigger node"
+   ],
+   "answer": 0,
+   "explanation": "CPU is compressible: the CFS quota (cpu.max) throttles it. Only memory over the limit gets a container killed."
+  },
+  {
+   "id": "ll13-1",
+   "chapter": 13,
+   "kind": "diagnose",
+   "question": "A pod is Running but 0/1 Ready, and its Service has no endpoints. What do you check first?",
+   "options": [
+    "The readiness probe: `kubectl describe pod` shows probe failures in the events",
+    "The CNI plug-in's logs",
+    "Whether the image tag exists",
+    "The node's free disk space"
+   ],
+   "answer": 0,
+   "explanation": "Running but not Ready means the container is up and its readiness probe is failing, so the pod is left out of the endpoints."
+  },
+  {
+   "id": "ll14-1",
+   "chapter": 14,
+   "kind": "explain",
+   "question": "You install a CRD for Certificate objects but no controller, then create a Certificate. What happens?",
+   "options": [
+    "It is validated and stored, and nothing else: no controller acts on it",
+    "The API server rejects it until an operator is installed",
+    "kube-controller-manager issues the certificate",
+    "It is stored and deleted after an hour"
+   ],
+   "answer": 0,
+   "explanation": "A CRD only extends the API's storage and validation. Behaviour comes from a controller watching that kind."
+  },
+  {
+   "id": "ll15-1",
+   "chapter": 15,
+   "kind": "design",
+   "question": "A batch job only needs to read ConfigMaps in its own namespace. What is the least-privilege setup?",
+   "options": [
+    "Its own ServiceAccount, a Role allowing get and list on configmaps, and a RoleBinding in that namespace",
+    "Bind the built-in 'view' ClusterRole with a ClusterRoleBinding",
+    "Use the namespace's default ServiceAccount with the 'edit' role",
+    "Give it cluster-admin and restrict it with a NetworkPolicy"
+   ],
+   "answer": 0,
+   "explanation": "A namespaced Role and RoleBinding grant exactly the verbs and resources needed, nowhere else; NetworkPolicies don't limit API rights."
+  },
+  {
+   "id": "ll16-1",
+   "chapter": 16,
+   "kind": "predict",
+   "question": "A network fault splits a five-member etcd cluster into groups of three and two. What happens?",
+   "options": [
+    "The group of three keeps (or elects) a leader and accepts writes; the group of two can't until the network heals",
+    "Both groups elect leaders and accept writes, then merge later",
+    "Both groups stop until an administrator steps in",
+    "The group of two wins if it holds the old leader"
+   ],
+   "answer": 0,
+   "explanation": "Raft needs a majority of all members (three of five). Only the larger side has it; the smaller side's leader, if it had one, steps down."
+  },
+  {
+   "id": "ll17-1",
+   "chapter": 17,
+   "kind": "diagnose",
+   "question": "You scaled a Deployment to 0 and kubectl reported success, but users still see the old pods serving. What's the likeliest cause?",
+   "options": [
+    "The command ran against a different context or namespace from the one users hit",
+    "Deployments are paused by default",
+    "Deployments can't be scaled to 0",
+    "kube-proxy caches pods for an hour"
+   ],
+   "answer": 0,
+   "explanation": "kubectl did exactly what it was told, in the wrong place. Check `kubectl config current-context` and the namespace before acting."
   }
  ],
  "papers": [

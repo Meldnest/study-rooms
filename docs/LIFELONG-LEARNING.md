@@ -2,7 +2,7 @@
 
 Study Rooms began as exam crammers: chapters ordered by exam weight, flashcards that retire after a week, readiness measured against a blueprint. This document describes the structure that replaces that framing. Rooms now teach concepts from first principles and keep them alive for years. They also show how each idea behaves in today's operations and where else it applies. Exams remain, as an optional lens.
 
-The Linux rooms (LFCS and LFS203) are the pilot. The other rooms move over once the pilot has been reviewed (see Rollout).
+The Linux rooms (LFCS and LFS203) were the pilot; the other rooms are moving over one area at a time (see Rollout).
 
 ## Principles
 
@@ -96,11 +96,11 @@ Chapter reviews and flashcards share one schedule: 1, 3, 7, 21, 60, 180 and 365 
 
 ## Rollout
 
-1. **Pilot: Linux foundations.** LFCS and LFS203, plus the Linux and operating-principles areas of the concept map.
+1. **Pilot: Linux foundations.** LFCS and LFS203, plus the Linux and operating-principles areas of the concept map. Done.
 2. **Containers** (LFS253): builds on namespaces, control groups and filesystems.
-3. **Kubernetes** (CKA): builds on containers, networking and declarative desired state.
+3. **Kubernetes** (CKA): builds on containers, networking and declarative desired state. Done: 21 Kubernetes concepts, all 17 chapters, with figures, activities and incidents.
 4. **Delivery** (LFS261, LFS267, LFS268): builds on version control, automation and change safety.
 5. **GitOps** (CAPA, CGOA): builds on Kubernetes controllers and desired state.
 6. **Kernel development** (LFD103): builds on the kernel, system calls and modules.
 
-Each step adds its area to the concept map, then rebuilds the room in this format.
+Each step adds its area to the concept map, then rebuilds the room in this format, with figures, activities and incidents ([ENGAGEMENT.md](ENGAGEMENT.md)).
