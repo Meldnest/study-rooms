@@ -3834,11 +3834,11 @@
    "question": "Which component decides which node a new Pod runs on?",
    "options": [
     "kubelet",
-    "kube-scheduler",
     "kube-controller-manager",
+    "kube-scheduler",
     "kube-proxy"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "The scheduler filters and scores nodes then writes nodeName; the kubelet on that node starts it.",
    "kind": "recall"
   },
@@ -3848,11 +3848,11 @@
    "question": "What stores the cluster's desired state?",
    "options": [
     "The kubelet's cache",
-    "etcd",
     "CoreDNS",
-    "The container runtime"
+    "The container runtime",
+    "etcd"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "etcd is the key-value store; only the API server reads and writes it.",
    "kind": "recall"
   },
@@ -3862,11 +3862,11 @@
    "question": "Containers in the same Pod share\u2026",
    "options": [
     "Nothing",
-    "Only the filesystem",
     "Network namespace (IP) and can share volumes",
+    "Only the filesystem",
     "The same image"
    ],
-   "answer": 2,
+   "answer": 1,
    "explanation": "Containers in a Pod reach each other on localhost and can mount the same volumes.",
    "kind": "recall"
   },
@@ -3890,11 +3890,11 @@
    "question": "Correct order to upgrade a kubeadm control plane node?",
    "options": [
     "kubelet \u2192 kubeadm \u2192 apply",
-    "kubeadm package \u2192 upgrade plan \u2192 upgrade apply \u2192 drain \u2192 kubelet/kubectl \u2192 restart \u2192 uncordon",
     "drain \u2192 kubelet \u2192 kubeadm apply",
+    "kubeadm package \u2192 upgrade plan \u2192 upgrade apply \u2192 drain \u2192 kubelet/kubectl \u2192 restart \u2192 uncordon",
     "upgrade apply \u2192 kubeadm package \u2192 kubelet"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "kubeadm must be upgraded first; kubelet is upgraded after apply with the node drained.",
    "kind": "recall"
   },
@@ -3905,10 +3905,10 @@
    "options": [
     "Swap enabled",
     "cgroupfs driver in containerd",
-    "Swap disabled (unless configured otherwise) and matching systemd cgroup driver",
-    "SELinux enforcing"
+    "SELinux enforcing",
+    "Swap disabled (unless configured otherwise) and matching systemd cgroup driver"
    ],
-   "answer": 2,
+   "answer": 3,
    "explanation": "kubeadm defaults kubelet to the systemd cgroup driver; containerd must match and swap must be off by default.",
    "kind": "recall"
   },
@@ -3917,12 +3917,12 @@
    "chapter": 3,
    "question": "Which flag set lets etcdctl authenticate to a kubeadm etcd?",
    "options": [
-    "--user and --password",
     "--cacert, --cert, --key",
+    "--user and --password",
     "--token",
     "--insecure-skip-tls-verify only"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "etcd uses mutual TLS; supply the CA, client cert and key.",
    "kind": "recall"
   },
@@ -3932,11 +3932,11 @@
    "question": "You are on 1.33 and must reach 1.35. What do you do?",
    "options": [
     "Upgrade straight to 1.35",
-    "Upgrade to 1.34 then 1.35",
     "Reinstall",
-    "Upgrade workers first"
+    "Upgrade workers first",
+    "Upgrade to 1.34 then 1.35"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "kubeadm supports one minor version jump at a time.",
    "kind": "design"
   },
@@ -3960,11 +3960,11 @@
    "question": "You edited /etc/kubernetes/manifests/kube-scheduler.yaml. How do you apply it?",
    "options": [
     "kubectl apply -f",
-    "Nothing: the kubelet notices and recreates the static Pod",
     "systemctl restart kube-scheduler",
+    "Nothing: the kubelet notices and recreates the static Pod",
     "kubectl rollout restart"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Static Pods are managed by the kubelet watching that directory.",
    "kind": "recall"
   },
@@ -3975,10 +3975,10 @@
    "options": [
     "etcd",
     "kube-apiserver",
-    "kubelet",
-    "CoreDNS"
+    "CoreDNS",
+    "kubelet"
    ],
-   "answer": 2,
+   "answer": 3,
    "explanation": "The kubelet must exist to run static Pods, so it runs under systemd.",
    "kind": "recall"
   },
@@ -3987,12 +3987,12 @@
    "chapter": 4,
    "question": "kubectl hangs because the API server is down. Best tool to see why?",
    "options": [
-    "kubectl logs",
     "crictl ps -a and crictl logs",
+    "kubectl logs",
     "kubectl describe",
     "helm status"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "crictl talks to the runtime directly on the node.",
    "kind": "diagnose"
   },
@@ -4015,12 +4015,12 @@
    "chapter": 4,
    "question": "An init container with restartPolicy: Always is\u2026",
    "options": [
-    "Invalid",
     "A native sidecar",
+    "Invalid",
     "Run after the main container",
     "Ignored"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "Native sidecars start before app containers and keep running.",
    "kind": "recall"
   },
@@ -4029,12 +4029,12 @@
    "chapter": 5,
    "question": "Which apiVersion is correct for a NetworkPolicy?",
    "options": [
+    "networking.k8s.io/v1",
     "v1",
     "apps/v1",
-    "networking.k8s.io/v1",
     "policy/v1"
    ],
-   "answer": 2,
+   "answer": 0,
    "explanation": "NetworkPolicy and Ingress live in networking.k8s.io/v1.",
    "kind": "recall"
   },
@@ -4044,11 +4044,11 @@
    "question": "How do you test whether user 'jane' can list secrets in 'dev'?",
    "options": [
     "kubectl get secrets --user=jane",
-    "kubectl auth can-i list secrets -n dev --as=jane",
     "kubectl describe role jane",
+    "kubectl auth can-i list secrets -n dev --as=jane",
     "kubectl whoami"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "`--as` impersonates the user for the check.",
    "kind": "recall"
   },
@@ -4071,12 +4071,12 @@
    "chapter": 5,
    "question": "The kubeconfig element tying a user to a cluster and namespace is a\u2026",
    "options": [
-    "context",
     "binding",
     "profile",
+    "context",
     "token"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "Contexts combine cluster, user and optional namespace.",
    "kind": "recall"
   },
@@ -4099,12 +4099,12 @@
    "chapter": 6,
    "question": "A StatefulSet named db with 3 replicas creates Pods named\u2026",
    "options": [
-    "db-xxxxx random",
     "db-0, db-1, db-2",
+    "db-xxxxx random",
     "db-a, db-b, db-c",
     "db1, db2, db3"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "Ordinal, stable names.",
    "kind": "recall"
   },
@@ -4114,11 +4114,11 @@
    "question": "An HPA shows <unknown>/70% for CPU. Likely cause?",
    "options": [
     "Too many replicas",
-    "Missing CPU requests or metrics-server",
     "Wrong apiVersion",
+    "Missing CPU requests or metrics-server",
     "Pod anti-affinity"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Utilisation is computed against requests from metrics-server data.",
    "kind": "diagnose"
   },
@@ -4127,12 +4127,12 @@
    "chapter": 6,
    "question": "Which field makes a Job run 5 Pods at once?",
    "options": [
-    "completions",
     "parallelism",
+    "completions",
     "backoffLimit",
     "replicas"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "parallelism controls concurrency; completions the total successes needed.",
    "kind": "recall"
   },
@@ -4141,12 +4141,12 @@
    "chapter": 7,
    "question": "Which change triggers a new Deployment rollout?",
    "options": [
-    "kubectl scale",
     "Changing the container image",
+    "kubectl scale",
     "Adding a label to the Deployment metadata",
     "Changing replicas"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "Only Pod template changes create a new ReplicaSet.",
    "kind": "explain"
   },
@@ -4156,11 +4156,11 @@
    "question": "Default maxUnavailable for RollingUpdate?",
    "options": [
     "0",
-    "1",
     "25%",
+    "1",
     "50%"
    ],
-   "answer": 2,
+   "answer": 1,
    "explanation": "Both maxSurge and maxUnavailable default to 25%.",
    "kind": "recall"
   },
@@ -4170,11 +4170,11 @@
    "question": "Which strategy causes downtime by design?",
    "options": [
     "RollingUpdate",
-    "Recreate",
     "BlueGreen",
+    "Recreate",
     "Canary"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Recreate kills old Pods before starting new ones.",
    "kind": "recall"
   },
@@ -4183,12 +4183,12 @@
    "chapter": 7,
    "question": "How do you go back to revision 3?",
    "options": [
-    "kubectl rollout undo deploy/web --to-revision=3",
     "kubectl rollback web 3",
     "kubectl apply --revision=3",
-    "kubectl set revision 3"
+    "kubectl set revision 3",
+    "kubectl rollout undo deploy/web --to-revision=3"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "rollout undo with --to-revision.",
    "kind": "recall"
   },
@@ -4198,11 +4198,11 @@
    "question": "You delete a ReplicaSet with --cascade=orphan. The Pods\u2026",
    "options": [
     "Are deleted",
-    "Keep running unmanaged until a matching controller adopts them",
     "Move to Pending",
-    "Restart"
+    "Restart",
+    "Keep running unmanaged until a matching controller adopts them"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Orphaned Pods survive and can be adopted by a new RS with the same selector.",
    "kind": "predict"
   },
@@ -4226,11 +4226,11 @@
    "question": "Override a single chart value at install time:",
    "options": [
     "--values-only",
-    "--set key=value",
     "--override",
-    "-e key=value"
+    "-e key=value",
+    "--set key=value"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "--set or -f file.yaml.",
    "kind": "recall"
   },
@@ -4240,11 +4240,11 @@
    "question": "Apply a kustomize overlay:",
    "options": [
     "kubectl apply -f overlays/prod",
-    "kubectl apply -k overlays/prod",
     "kustomize install",
-    "helm apply -k"
+    "helm apply -k",
+    "kubectl apply -k overlays/prod"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "-k builds the kustomization then applies it.",
    "kind": "recall"
   },
@@ -4253,12 +4253,12 @@
    "chapter": 8,
    "question": "Which Kustomize field adds a prefix to every resource name?",
    "options": [
-    "namePrefix",
     "prefix",
     "nameSuffix",
-    "commonPrefix"
+    "commonPrefix",
+    "namePrefix"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "namePrefix (and nameSuffix) transform names.",
    "kind": "recall"
   },
@@ -4296,11 +4296,11 @@
    "question": "PVC deleted, PV has reclaimPolicy Retain. PV status becomes\u2026",
    "options": [
     "Available",
-    "Bound",
     "Released",
+    "Bound",
     "Failed"
    ],
-   "answer": 2,
+   "answer": 1,
    "explanation": "Released: data kept, needs manual cleanup before reuse.",
    "kind": "predict"
   },
@@ -4338,11 +4338,11 @@
    "question": "Secret values in YAML `data:` must be\u2026",
    "options": [
     "Plain text",
-    "base64-encoded",
     "Encrypted with GPG",
+    "base64-encoded",
     "Hex"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Use stringData for plain text instead.",
    "kind": "recall"
   },
@@ -4351,12 +4351,12 @@
    "chapter": 10,
    "question": "Which Service type is the default?",
    "options": [
-    "NodePort",
     "ClusterIP",
+    "NodePort",
     "LoadBalancer",
     "ExternalName"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "ClusterIP is internal-only.",
    "kind": "recall"
   },
@@ -4366,11 +4366,11 @@
    "question": "A Service routes to no Pods. kubectl get endpoints shows <none>. Check first:",
    "options": [
     "kube-proxy version",
-    "Service selector vs Pod labels",
     "CoreDNS",
+    "Service selector vs Pod labels",
     "etcd"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "A selector mismatch (or unready Pods) leaves endpoints empty.",
    "kind": "diagnose"
   },
@@ -4408,11 +4408,11 @@
    "question": "Which Service has no ClusterIP?",
    "options": [
     "NodePort",
-    "Headless (clusterIP: None)",
     "LoadBalancer",
-    "ClusterIP"
+    "ClusterIP",
+    "Headless (clusterIP: None)"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Headless Services publish Pod IPs directly.",
    "kind": "recall"
   },
@@ -4436,11 +4436,11 @@
    "question": "In Gateway API, which resource defines listeners (ports, hostnames, TLS)?",
    "options": [
     "GatewayClass",
-    "Gateway",
     "HTTPRoute",
-    "Service"
+    "Service",
+    "Gateway"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Gateway declares listeners; routes attach to it.",
    "kind": "recall"
   },
@@ -4449,12 +4449,12 @@
    "chapter": 11,
    "question": "How does an HTTPRoute bind to a Gateway?",
    "options": [
-    "spec.gatewayName",
     "spec.parentRefs",
+    "spec.gatewayName",
     "metadata.labels",
     "ingressClassName"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "parentRefs reference the Gateway (and optionally a listener sectionName).",
    "kind": "recall"
   },
@@ -4477,12 +4477,12 @@
    "chapter": 12,
    "question": "A Pod must only run on nodes labelled disk=ssd. Simplest field?",
    "options": [
-    "nodeName",
     "nodeSelector",
+    "nodeName",
     "tolerations",
     "priorityClassName"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "nodeSelector: {disk: ssd}.",
    "kind": "recall"
   },
@@ -4492,11 +4492,11 @@
    "question": "Taint effect that also evicts already-running Pods?",
    "options": [
     "NoSchedule",
-    "PreferNoSchedule",
     "NoExecute",
+    "PreferNoSchedule",
     "Evict"
    ],
-   "answer": 2,
+   "answer": 1,
    "explanation": "NoExecute evicts Pods lacking a matching toleration.",
    "kind": "recall"
   },
@@ -4506,11 +4506,11 @@
    "question": "A toleration\u2026",
    "options": [
     "Forces a Pod onto a tainted node",
-    "Allows (but doesn't force) a Pod onto a tainted node",
     "Removes taints",
-    "Is a node label"
+    "Is a node label",
+    "Allows (but doesn't force) a Pod onto a tainted node"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Combine with affinity to force placement.",
    "kind": "recall"
   },
@@ -4520,11 +4520,11 @@
    "question": "Container hits its memory limit:",
    "options": [
     "Throttled",
-    "OOMKilled",
     "Evicted to another node",
+    "OOMKilled",
     "Nothing"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Memory isn't compressible; the container is killed.",
    "kind": "predict"
   },
@@ -4534,11 +4534,11 @@
    "question": "Which object sets default requests for containers that don't specify any?",
    "options": [
     "ResourceQuota",
-    "LimitRange",
     "PriorityClass",
+    "LimitRange",
     "HPA"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "LimitRange can set defaultRequest and default limits.",
    "kind": "recall"
   },
@@ -4547,12 +4547,12 @@
    "chapter": 12,
    "question": "Spread replicas so no two share a node:",
    "options": [
-    "podAffinity with topologyKey zone",
     "podAntiAffinity with topologyKey kubernetes.io/hostname",
+    "podAffinity with topologyKey zone",
     "nodeSelector",
     "taints"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "Anti-affinity on hostname keeps them apart.",
    "kind": "design"
   },
@@ -4576,11 +4576,11 @@
    "question": "Pod is Pending with event '0/3 nodes available: 3 Insufficient memory'. Fix:",
    "options": [
     "Raise the memory limit",
-    "Lower memory requests or add capacity",
     "Add a toleration",
-    "Change image"
+    "Change image",
+    "Lower memory requests or add capacity"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Scheduling uses requests.",
    "kind": "diagnose"
   },
@@ -4590,11 +4590,11 @@
    "question": "Node NotReady; on the node `systemctl status kubelet` shows inactive (dead). Fix:",
    "options": [
     "kubeadm reset",
-    "systemctl enable --now kubelet, then check journalctl if it fails",
     "Reboot etcd",
+    "systemctl enable --now kubelet, then check journalctl if it fails",
     "Delete the node"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Start and enable kubelet; read logs for config errors.",
    "kind": "diagnose"
   },
@@ -4617,12 +4617,12 @@
    "chapter": 13,
    "question": "Where would a typo in kube-apiserver flags be fixed?",
    "options": [
-    "/etc/kubernetes/manifests/kube-apiserver.yaml",
     "/var/lib/kubelet/config.yaml",
+    "/etc/kubernetes/manifests/kube-apiserver.yaml",
     "~/.kube/config",
     "/etc/cni/net.d"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "The API server is a static Pod defined there.",
    "kind": "recall"
   },
@@ -4632,11 +4632,11 @@
    "question": "Get logs from a specific container in a multi-container Pod:",
    "options": [
     "kubectl logs pod/container",
-    "kubectl logs pod -c container",
     "kubectl logs container.pod",
+    "kubectl logs pod -c container",
     "kubectl exec logs"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "-c selects the container.",
    "kind": "recall"
   },
@@ -4660,11 +4660,11 @@
    "question": "Which adds an ephemeral debugging container to a running Pod?",
    "options": [
     "kubectl attach",
-    "kubectl debug -it pod/x --image=busybox --target=app",
     "kubectl exec --new",
+    "kubectl debug -it pod/x --image=busybox --target=app",
     "kubectl cp"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Ephemeral containers via kubectl debug.",
    "kind": "recall"
   },
@@ -4675,10 +4675,10 @@
    "options": [
     "backups",
     "ops.example.com",
-    "backups.ops.example.com",
-    "Backup.ops"
+    "Backup.ops",
+    "backups.ops.example.com"
    ],
-   "answer": 2,
+   "answer": 3,
    "explanation": "<plural>.<group>",
    "kind": "recall"
   },
@@ -4702,11 +4702,11 @@
    "question": "Request processing order in the API server:",
    "options": [
     "Admission \u2192 AuthN \u2192 AuthZ",
-    "AuthN \u2192 AuthZ \u2192 Admission",
     "AuthZ \u2192 AuthN \u2192 Admission",
+    "AuthN \u2192 AuthZ \u2192 Admission",
     "Admission \u2192 AuthZ \u2192 AuthN"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Who are you, are you allowed, then policy/mutation.",
    "kind": "recall"
   },
@@ -4716,11 +4716,11 @@
    "question": "Grant a ServiceAccount read on pods in one namespace, reusing the built-in 'view' ClusterRole:",
    "options": [
     "ClusterRoleBinding",
-    "RoleBinding in that namespace referencing ClusterRole view",
     "Role named view",
-    "Edit the ClusterRole"
+    "Edit the ClusterRole",
+    "RoleBinding in that namespace referencing ClusterRole view"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "RoleBinding + ClusterRole scopes permissions to one namespace.",
    "kind": "design"
   },
@@ -4729,12 +4729,12 @@
    "chapter": 15,
    "question": "Namespace label enforcing the strictest Pod Security Standard:",
    "options": [
-    "pod-security.kubernetes.io/enforce=restricted",
     "psp=restricted",
     "security=strict",
+    "pod-security.kubernetes.io/enforce=restricted",
     "pod-security.kubernetes.io/audit=baseline"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "PSA uses enforce/audit/warn labels with privileged/baseline/restricted.",
    "kind": "recall"
   },
@@ -4744,11 +4744,11 @@
    "question": "A NetworkPolicy selects app=db with policyTypes [Ingress] and no ingress rules. Result?",
    "options": [
     "All ingress to db allowed",
-    "All ingress to db denied",
     "Egress denied",
-    "No effect"
+    "No effect",
+    "All ingress to db denied"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Selected + no rules = default deny for that direction.",
    "kind": "predict"
   },
@@ -4785,12 +4785,12 @@
    "chapter": 15,
    "question": "Which securityContext field blocks setuid escalation?",
    "options": [
-    "privileged: false",
     "allowPrivilegeEscalation: false",
+    "privileged: false",
     "runAsGroup",
     "fsGroup"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "It sets no_new_privs on the process.",
    "kind": "recall"
   },
@@ -4800,11 +4800,11 @@
    "question": "How many etcd members tolerate one failure with the fewest nodes?",
    "options": [
     "2",
-    "3",
     "4",
+    "3",
     "5"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Quorum of 3 is 2, so one may fail. 4 also tolerates only one.",
    "kind": "recall"
   },
@@ -4813,12 +4813,12 @@
    "chapter": 16,
    "question": "Flag that lets extra control plane nodes download shared certs:",
    "options": [
-    "--upload-certs on init",
     "--share-certs",
     "--pki-sync",
-    "--control-plane-only"
+    "--control-plane-only",
+    "--upload-certs on init"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "Then join with --certificate-key.",
    "kind": "recall"
   },
@@ -4827,12 +4827,12 @@
    "chapter": 16,
    "question": "In an HA cluster, kubelets should point at\u2026",
    "options": [
-    "The first control plane node",
     "The load-balanced control plane endpoint",
+    "The first control plane node",
     "etcd",
     "CoreDNS"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "So any API server failure is tolerated.",
    "kind": "design"
   },
@@ -4842,11 +4842,11 @@
    "question": "You can't solve a 4% task after 5 minutes. Best move?",
    "options": [
     "Keep going",
-    "Flag it, move on, return if time remains",
     "Restart the exam",
+    "Flag it, move on, return if time remains",
     "Skip all low tasks"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Time is the scarcest resource; partial credit elsewhere is worth more.",
    "kind": "recall"
   },
@@ -4856,11 +4856,11 @@
    "question": "Quickest way to get a Deployment manifest to edit?",
    "options": [
     "Write from memory",
-    "kubectl create deploy x --image=nginx --dry-run=client -o yaml > x.yaml",
     "Copy from Helm",
-    "kubectl get deploy -o json"
+    "kubectl get deploy -o json",
+    "kubectl create deploy x --image=nginx --dry-run=client -o yaml > x.yaml"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Imperative generation, then edit.",
    "kind": "recall"
   },
@@ -4884,12 +4884,12 @@
    "chapter": 8,
    "question": "The CRDs a chart needs already exist in the cluster. Install the chart cleanly with:",
    "options": [
-    "helm install --skip-crds (or the chart's crds.install=false value)",
     "helm install --force",
+    "helm install --skip-crds (or the chart's crds.install=false value)",
     "Delete the CRDs first",
     "helm install --no-hooks"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "Skipping avoids ownership conflicts with CRDs installed another way.",
    "hot": true,
    "kind": "recall"
@@ -4900,11 +4900,11 @@
    "question": "Which command lists every available version of a chart?",
    "options": [
     "helm list --versions",
-    "helm search repo argo/argo-cd --versions",
     "helm show chart",
+    "helm search repo argo/argo-cd --versions",
     "helm history"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "helm list and history are about installed releases, not chart versions.",
    "hot": true,
    "kind": "recall"
@@ -4914,12 +4914,12 @@
    "chapter": 8,
    "question": "Kustomize field that puts every resource in one namespace:",
    "options": [
-    "namespace:",
     "metadata.namespace in each file only",
     "namePrefix",
+    "namespace:",
     "target"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "The top-level namespace field overrides it for all resources.",
    "hot": true,
    "kind": "recall"
@@ -4930,11 +4930,11 @@
    "question": "Migrating an Ingress with TLS to Gateway API. Where does the TLS Secret go?",
    "options": [
     "HTTPRoute.spec.tls",
-    "The Gateway listener's tls.certificateRefs",
     "GatewayClass parameters",
+    "The Gateway listener's tls.certificateRefs",
     "A Service annotation"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "TLS terminates at the Gateway listener; the HTTPRoute only routes.",
    "hot": true,
    "kind": "recall"
@@ -4945,11 +4945,11 @@
    "question": "An HTTPRoute in 'shop' won't attach to a Gateway in 'infra'. Likely cause?",
    "options": [
     "Wrong pathType",
-    "The listener's allowedRoutes only allows its own namespace",
     "The Service is ClusterIP",
+    "The listener's allowedRoutes only allows its own namespace",
     "The HTTPRoute lacks a TLS block"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "allowedRoutes defaults to Same; set from: All or a Selector.",
    "hot": true,
    "kind": "diagnose"
@@ -4959,12 +4959,12 @@
    "chapter": 11,
    "question": "Which Gateway API object is usually supplied by whoever installs the controller?",
    "options": [
-    "HTTPRoute",
     "GatewayClass",
+    "HTTPRoute",
     "ReferenceGrant",
     "Service"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "GatewayClass names the controller implementation.",
    "hot": true,
    "kind": "recall"
@@ -4975,11 +4975,11 @@
    "question": "Two Pods are Pending; one has a PriorityClass with a much higher value. What can happen?",
    "options": [
     "Nothing changes",
-    "The higher-priority Pod is scheduled first and may preempt lower-priority Pods",
     "The lower one is deleted permanently",
+    "The higher-priority Pod is scheduled first and may preempt lower-priority Pods",
     "Both are OOMKilled"
    ],
-   "answer": 1,
+   "answer": 2,
    "explanation": "Preemption evicts lower-priority Pods to make room.",
    "hot": true,
    "kind": "predict"
@@ -4989,12 +4989,12 @@
    "chapter": 6,
    "question": "VPA with updateMode Off:",
    "options": [
-    "Evicts Pods",
     "Only publishes recommendations",
+    "Evicts Pods",
     "Scales replicas",
     "Disables HPA"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "Useful to read suggested requests safely.",
    "hot": true,
    "kind": "recall"
@@ -5005,11 +5005,11 @@
    "question": "HPA and VPA both acting on CPU for the same Deployment:",
    "options": [
     "Recommended",
-    "They work against each other; don't combine them on the same metric",
     "Required for autoscaling",
-    "VPA turns HPA off automatically"
+    "VPA turns HPA off automatically",
+    "They work against each other; don't combine them on the same metric"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "HPA changes replica count from utilisation, VPA changes the requests that utilisation is measured against.",
    "hot": true,
    "kind": "predict"
@@ -5079,12 +5079,12 @@
    "chapter": 14,
    "question": "Show the schema of a field in a custom resource:",
    "options": [
-    "kubectl describe crd only",
     "kubectl explain certificate.spec --api-version=cert-manager.io/v1",
+    "kubectl describe crd only",
     "helm show crds",
     "kubectl get crd -o name"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "explain works for CRDs that publish an OpenAPI schema.",
    "hot": true,
    "kind": "recall"
@@ -5094,12 +5094,12 @@
    "chapter": 15,
    "question": "Allow ingress only from namespace 'frontend' without adding labels yourself:",
    "options": [
-    "podSelector app=frontend",
     "namespaceSelector matchLabels kubernetes.io/metadata.name: frontend",
+    "podSelector app=frontend",
     "ipBlock 0.0.0.0/0",
     "metadata.namespace: frontend"
    ],
-   "answer": 1,
+   "answer": 0,
    "explanation": "Every namespace automatically carries that label.",
    "hot": true,
    "kind": "design"
@@ -5110,11 +5110,11 @@
    "question": "A PV is Released after its PVC was deleted. To reuse it:",
    "options": [
     "Delete the PV",
-    "Remove spec.claimRef from the PV, then bind a PVC with volumeName",
     "Change reclaimPolicy to Delete",
-    "Restart kubelet"
+    "Restart kubelet",
+    "Remove spec.claimRef from the PV, then bind a PVC with volumeName"
    ],
-   "answer": 1,
+   "answer": 3,
    "explanation": "Removing claimRef makes the PV Available again.",
    "hot": true,
    "kind": "recall"
@@ -5139,12 +5139,12 @@
    "chapter": 13,
    "question": "Pods can reach Service IPs but not names. First command:",
    "options": [
-    "kubectl -n kube-system get pods -l k8s-app=kube-dns",
     "kubectl top nodes",
+    "kubectl -n kube-system get pods -l k8s-app=kube-dns",
     "etcdctl member list",
     "helm list"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "Check CoreDNS is running, then its endpoints and Corefile.",
    "hot": true,
    "kind": "diagnose"
@@ -5155,12 +5155,12 @@
    "kind": "explain",
    "question": "Why is `kubectl explain` more reliable than a blog post when you write a manifest?",
    "options": [
-    "It reads the schema from the API server you're connected to, so it matches that cluster's version",
     "It is refreshed weekly from kubernetes.io",
+    "It reads the schema from the API server you're connected to, so it matches that cluster's version",
     "It checks your manifest against the CKA syllabus",
     "It caches the newest schema from GitHub"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "explain asks the cluster itself for the OpenAPI schema, so fields, types and defaults match the version you are running."
   },
   {
@@ -5169,12 +5169,12 @@
    "kind": "predict",
    "question": "A node running 3 of a Deployment's 5 pods loses power. What happens?",
    "options": [
-    "Once the node is marked unreachable and its pods are evicted, the ReplicaSet controller creates 3 replacements elsewhere",
     "The scheduler moves the running containers to other nodes at once",
     "Nothing until someone runs `kubectl rollout restart`",
+    "Once the node is marked unreachable and its pods are evicted, the ReplicaSet controller creates 3 replacements elsewhere",
     "The Deployment is marked failed and scaled down to 2"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "Nothing is 'moved': controllers notice fewer ready pods than desired and create new ones, which the scheduler places. Pods on an unreachable node are evicted after the default toleration of 300 seconds."
   },
   {
@@ -5183,12 +5183,12 @@
    "kind": "diagnose",
    "question": "A kubeadm cluster that has never been upgraded stops answering kubectl almost exactly a year after it was built, with certificate errors in the API server's log. What fixes it?",
    "options": [
-    "Renew the certificates with `kubeadm certs renew all` and restart the control-plane static pods",
     "Reinstall the CNI plug-in",
     "Restore etcd from the latest snapshot",
+    "Renew the certificates with `kubeadm certs renew all` and restart the control-plane static pods",
     "Delete and recreate the admin ServiceAccount"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "kubeadm's component certificates last one year. Renewing them (or upgrading, which renews them) and restarting the static pods restores service."
   },
   {
@@ -5197,12 +5197,12 @@
    "kind": "predict",
    "question": "etcd on a single-control-plane cluster crashes. What do users of applications already running in the cluster notice straight away?",
    "options": [
-    "Usually nothing: running pods and Services keep working, but no changes can be made until etcd is back",
     "Every pod is stopped by its kubelet within a minute",
+    "Usually nothing: running pods and Services keep working, but no changes can be made until etcd is back",
     "All Service IPs stop routing",
     "Nodes reboot to recover"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "Kubelets keep their pods running and kube-proxy's rules stay in place; only the API, and with it scheduling, scaling and deployments, stops."
   },
   {
@@ -5211,12 +5211,12 @@
    "kind": "explain",
    "question": "Two controllers update the same object at nearly the same moment. Why doesn't one silently overwrite the other?",
    "options": [
-    "Each update carries the resourceVersion it read; the API server rejects the stale one with a conflict, and that controller re-reads and retries",
     "The API server queues them and applies both in order",
     "etcd merges the two changes field by field",
+    "Each update carries the resourceVersion it read; the API server rejects the stale one with a conflict, and that controller re-reads and retries",
     "Only one controller may watch each object type"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "This is optimistic concurrency: writes based on an out-of-date read fail with a 409 Conflict instead of losing data."
   },
   {
@@ -5225,12 +5225,12 @@
    "kind": "design",
    "question": "A three-member message broker needs stable network identities and its own disk per member. Which object fits?",
    "options": [
-    "A StatefulSet with volumeClaimTemplates and a headless Service",
     "A Deployment with three replicas sharing one ReadWriteMany volume",
+    "A StatefulSet with volumeClaimTemplates and a headless Service",
     "A DaemonSet so each node runs one broker",
     "Three bare pods with hostPath volumes"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "StatefulSets give each member a stable name (broker-0, broker-1, \u2026), a stable DNS entry through the headless Service, and its own claim that follows it across restarts."
   },
   {
@@ -5239,12 +5239,12 @@
    "kind": "predict",
    "question": "A Deployment has 10 replicas, maxSurge 0 and maxUnavailable 1. The new image crashes on start. Where does it settle?",
    "options": [
-    "9 old pods serving and 1 crashing new pod; the rollout stalls",
     "All 10 pods replaced and crashing",
     "No change: maxSurge 0 blocks any update",
-    "It rolls back automatically after 10 minutes"
+    "It rolls back automatically after 10 minutes",
+    "9 old pods serving and 1 crashing new pod; the rollout stalls"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "With no surge, one old pod is removed to make room for one new pod. The new pod never becomes ready, so nothing else is replaced. Deployments report the stall but don't roll back on their own."
   },
   {
@@ -5253,12 +5253,12 @@
    "kind": "explain",
    "question": "Why doesn't Helm upgrade or delete the CRDs in a chart's crds/ directory?",
    "options": [
-    "Deleting or replacing a CRD can delete every custom resource of that kind across the cluster, so Helm leaves them alone after install",
     "CRDs are cluster-scoped and Helm only manages namespaced objects",
     "The template engine can't render CRDs",
-    "Kubernetes forbids changes to a CRD once created"
+    "Kubernetes forbids changes to a CRD once created",
+    "Deleting or replacing a CRD can delete every custom resource of that kind across the cluster, so Helm leaves them alone after install"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "A CRD owns all objects of its kind. Helm installs crds/ once and leaves later changes to you, which is why many charts ship CRDs separately."
   },
   {
@@ -5267,12 +5267,12 @@
    "kind": "predict",
    "question": "An app reads a ConfigMap value through an environment variable. You change the ConfigMap. When does the app see the new value?",
    "options": [
-    "Only after its container restarts: environment variables are fixed at start",
     "Within about a minute, like a mounted file",
     "Immediately, because the kubelet watches ConfigMaps",
-    "Never, unless the ConfigMap is deleted and recreated"
+    "Never, unless the ConfigMap is deleted and recreated",
+    "Only after its container restarts: environment variables are fixed at start"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "Environment variables are copied into the process when it starts. Mounted files are refreshed eventually; subPath mounts never are."
   },
   {
@@ -5295,12 +5295,12 @@
    "kind": "design",
    "question": "A platform team runs shared Gateways in 'infra'; app teams keep routes in their own namespaces. How do you let only the 'shop' namespace attach routes to the production listener?",
    "options": [
-    "Set the listener's allowedRoutes to select the shop namespace",
     "Give the shop team edit rights on the Gateway",
     "Create the HTTPRoute in the infra namespace",
+    "Set the listener's allowedRoutes to select the shop namespace",
     "Add a ReferenceGrant in the shop namespace"
    ],
-   "answer": 0,
+   "answer": 2,
    "explanation": "allowedRoutes on each listener decides which namespaces' routes may attach. ReferenceGrant is for references to objects in another namespace, such as a backend Service or a certificate Secret."
   },
   {
@@ -5309,12 +5309,12 @@
    "kind": "predict",
    "question": "A container has a CPU limit of 500m and runs a busy loop. What happens when it tries to use two CPUs?",
    "options": [
-    "It is throttled to half a CPU on average; it isn't killed",
     "It is OOM-killed and restarted",
+    "It is throttled to half a CPU on average; it isn't killed",
     "The pod is evicted from the node",
     "The scheduler moves it to a bigger node"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "CPU is compressible: the CFS quota (cpu.max) throttles it. Only memory over the limit gets a container killed."
   },
   {
@@ -5337,12 +5337,12 @@
    "kind": "explain",
    "question": "You install a CRD for Certificate objects but no controller, then create a Certificate. What happens?",
    "options": [
-    "It is validated and stored, and nothing else: no controller acts on it",
     "The API server rejects it until an operator is installed",
     "kube-controller-manager issues the certificate",
-    "It is stored and deleted after an hour"
+    "It is stored and deleted after an hour",
+    "It is validated and stored, and nothing else: no controller acts on it"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "A CRD only extends the API's storage and validation. Behaviour comes from a controller watching that kind."
   },
   {
@@ -5351,12 +5351,12 @@
    "kind": "design",
    "question": "A batch job only needs to read ConfigMaps in its own namespace. What is the least-privilege setup?",
    "options": [
-    "Its own ServiceAccount, a Role allowing get and list on configmaps, and a RoleBinding in that namespace",
     "Bind the built-in 'view' ClusterRole with a ClusterRoleBinding",
+    "Its own ServiceAccount, a Role allowing get and list on configmaps, and a RoleBinding in that namespace",
     "Use the namespace's default ServiceAccount with the 'edit' role",
     "Give it cluster-admin and restrict it with a NetworkPolicy"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "A namespaced Role and RoleBinding grant exactly the verbs and resources needed, nowhere else; NetworkPolicies don't limit API rights."
   },
   {
@@ -5365,12 +5365,12 @@
    "kind": "predict",
    "question": "A network fault splits a five-member etcd cluster into groups of three and two. What happens?",
    "options": [
-    "The group of three keeps (or elects) a leader and accepts writes; the group of two can't until the network heals",
     "Both groups elect leaders and accept writes, then merge later",
+    "The group of three keeps (or elects) a leader and accepts writes; the group of two can't until the network heals",
     "Both groups stop until an administrator steps in",
     "The group of two wins if it holds the old leader"
    ],
-   "answer": 0,
+   "answer": 1,
    "explanation": "Raft needs a majority of all members (three of five). Only the larger side has it; the smaller side's leader, if it had one, steps down."
   },
   {
@@ -5379,12 +5379,12 @@
    "kind": "diagnose",
    "question": "You scaled a Deployment to 0 and kubectl reported success, but users still see the old pods serving. What's the likeliest cause?",
    "options": [
-    "The command ran against a different context or namespace from the one users hit",
     "Deployments are paused by default",
     "Deployments can't be scaled to 0",
-    "kube-proxy caches pods for an hour"
+    "kube-proxy caches pods for an hour",
+    "The command ran against a different context or namespace from the one users hit"
    ],
-   "answer": 0,
+   "answer": 3,
    "explanation": "kubectl did exactly what it was told, in the wrong place. Check `kubectl config current-context` and the namespace before acting."
   }
  ],

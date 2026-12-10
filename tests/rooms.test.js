@@ -21,6 +21,12 @@ test("the built-in CKA room passes the spec with no errors or warnings", () => {
   assert.deepEqual(roomStats(cka), { chapters: 17, cards: 135, questions: 110, examQuestions: 0, exams: 0, tasks: 34, audio: 14, resources: 21 });
 });
 
+test("the CKA room doesn't keep the right answer in one place", () => {
+  const spread = qs => { const at = qs.map(q => q.answer); return Math.max(...[0, 1, 2, 3].map(i => at.filter(a => a === i).length)) / at.length; };
+  assert.ok(spread(cka.questions) < 0.4, "too many answers share one position");
+  assert.ok(spread(cka.questions.filter(q => q.kind !== "recall")) < 0.5, "reasoning questions' answers share one position");
+});
+
 test("validator catches broken packs with clear messages", () => {
   const bad = structuredClone(cka);
   bad.id = "Bad Id"; bad.cards[0].chapter = 99; bad.questions[0].answer = 9; bad.cards[1].id = bad.cards[2].id; bad.papers[0].tasks[0].domain = "ZZ";
