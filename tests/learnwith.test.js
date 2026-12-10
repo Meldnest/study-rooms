@@ -38,10 +38,13 @@ test("expert sits paper B cold and skips lessons it doesn't need", () => {
   assert.ok(p.filter(x => x.startsWith("lesson:")).length < 8);
 });
 
-test("labs objective adds per-chapter labs and the cheat sheet", () => {
+test("labs objective adds per-chapter labs and the cheat sheet; papers come with the exam lens", () => {
   fresh();
   const p = ids(buildPlan({ level: "new", objectives: ["labs"], sessionMin: 45 }, audio));
-  assert.ok(p.includes("lab:3") && p.includes("cheats") && p.includes("mock:A"));
+  assert.ok(p.includes("lab:3") && p.includes("cheats"));
+  assert.ok(!p.includes("mock:A"), "CKA is a lifelong room: without the 'pass' goal there are no exam papers");
+  const q = ids(buildPlan({ level: "new", objectives: ["labs", "pass"], sessionMin: 45 }, audio));
+  assert.ok(q.includes("lab:3") && q.includes("cheats") && q.includes("mock:A"));
 });
 
 test("session plan fits the chosen length", () => {

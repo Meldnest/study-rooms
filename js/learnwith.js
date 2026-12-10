@@ -10,7 +10,8 @@ import { chMastery, cardsFor, qsFor, chOf } from "./mastery.js";
 import { examLensOn, defaultObjectives } from "./lens.js";
 
 export { HOT_CH };
-const chWeight = n => { if (!examLensOn()) return 1; const d = chOf(n).d.filter(k => DOM[k]); return d.length ? d.reduce((s, k) => s + DOM[k][1], 0) / d.length : 0; };
+// Exam weight of a chapter; with the lens off every chapter weighs the same. lens: for the profile being planned.
+const chWeight = (n, lens = examLensOn()) => { if (!lens) return 1; const d = chOf(n).d.filter(k => DOM[k]); return d.length ? d.reduce((s, k) => s + DOM[k][1], 0) / d.length : 0; };
 
 // ---------- items ----------
 const mk = (o) => ({ minutes: 10, why: "", ...o });
@@ -66,7 +67,7 @@ export function buildPlan(profile, audio) {
   if (labs && CHEAT.length) add(Items.cheats(), "Speed comes from knowing the essentials cold");
 
   // 2. Weak-topic objective: weakest three chapters first
-  const scored = CH.filter(c => isCoreChapter(c.n)).map(c => ({ n: c.n, m: chMastery(c.n), w: chWeight(c.n) }));
+  const scored = CH.filter(c => isCoreChapter(c.n)).map(c => ({ n: c.n, m: chMastery(c.n), w: chWeight(c.n, lens) }));
   if (weak) scored.slice().sort((a, b) => a.m - b.m || b.w - a.w).slice(0, 3)
     .forEach(c => { add(Items.quiz(c.n), "Weak topic"); add(Items.cards(c.n), "Weak topic"); });
 

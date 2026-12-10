@@ -18,7 +18,7 @@ const cka = JSON.parse(readFileSync(new URL("../rooms/cka/room.json", import.met
 
 test("the built-in CKA room passes the spec with no errors or warnings", () => {
   const v = validateRoom(cka); assert.deepEqual(v.errors, []); assert.deepEqual(v.warnings, []);
-  assert.deepEqual(roomStats(cka), { chapters: 17, cards: 135, questions: 93, examQuestions: 0, exams: 0, tasks: 34, audio: 14, resources: 21 });
+  assert.deepEqual(roomStats(cka), { chapters: 17, cards: 135, questions: 110, examQuestions: 0, exams: 0, tasks: 34, audio: 14, resources: 21 });
 });
 
 test("validator catches broken packs with clear messages", () => {
