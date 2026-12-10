@@ -37,10 +37,11 @@ export function renderQuiz(el, ctx, params = {}) {
      ${Store.s.diag ? `<p class="mut small">Last diagnostic: ${Store.s.diag.score}/${Store.s.diag.of}</p>` : ""}`;
     if (pre) box.querySelector("[data-src]").value = pre;
   };
-  const start = (list, src) => { QZ = { room: Store.roomId, l: list, i: 0, r: [], src }; show(); };
-  const show = () => { const q = QZ.l[QZ.i];
+  // Each question's options are shuffled once per quiz, as in timed exams, so where the right answer sits teaches nothing.
+  const start = (list, src) => { QZ = { room: Store.roomId, l: list, i: 0, r: [], src, p: list.map(q => shuffle(q[2].map((_, i) => i))) }; show(); };
+  const show = () => { const q = QZ.l[QZ.i], order = QZ.p?.[QZ.i] || q[2].map((_, i) => i);
     box.innerHTML = `<div class="bar thin" aria-hidden="true"><i style="width:${QZ.i / QZ.l.length * 100}%"></i></div><p class="mut small">Question ${QZ.i + 1} of ${QZ.l.length} · Ch ${q[0]} ${esc(chName(q[0]))}${q[5] && examLensOn() ? " · " + label("hotTag", "emphasised topic") : ""}${KIND_TAG[q.kind] ? ` · <span class="tag">${KIND_TAG[q.kind]}</span>` : ""}</p>
-     <h2 id="qq">${md(q[1])}</h2><div role="group" aria-labelledby="qq">${q[2].map((o, i) => `<button class="opt" data-o="${i}">${String.fromCharCode(65 + i)}. ${md(o)}</button>`).join("")}</div><div data-fb aria-live="polite"></div>
+     <h2 id="qq">${md(q[1])}</h2><div role="group" aria-labelledby="qq">${order.map((o, k) => `<button class="opt" data-o="${o}">${String.fromCharCode(65 + k)}. ${md(q[2][o])}</button>`).join("")}</div><div data-fb aria-live="polite"></div>
      <p class="small mt"><button class="linkbtn" data-quit>Stop this quiz</button></p>`;
     box.querySelector(".opt").focus(); };
   const answer = i => { const q = QZ.l[QZ.i]; if (QZ.r.length > QZ.i) return; const ok = i === q[3]; QZ.r.push(ok); Store.s.quiz[q.id] = ok ? 1 : 0; Store.s.quizAt[q.id] = Date.now(); Store.markActiveDay(); Store.save();
