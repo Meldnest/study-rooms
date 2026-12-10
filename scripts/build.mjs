@@ -17,7 +17,7 @@ import { validateConcepts } from "../js/concepts.js";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CHECK_ONLY = process.argv.includes("--check");
 const OUT = path.join(ROOT, "_site");
-const SITE = ["index.html", "sw.js", "manifest.webmanifest", "icon.svg", ".nojekyll", "css", "js", "rooms"];
+const SITE = ["index.html", "sw.js", "manifest.webmanifest", "icon.svg", ".nojekyll", "css", "js", "rooms", "vendor"];
 const sha = (process.env.GITHUB_SHA || "").slice(0, 7) || "local-" + Date.now().toString(36);
 const log = (...a) => console.log(...a), fail = [];
 

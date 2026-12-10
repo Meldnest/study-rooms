@@ -1,0 +1,177 @@
+{
+ "H5P.DragText 1.10": {
+  "media": {
+   "disableImageZooming": false
+  },
+  "taskDescription": "Drag the words into the correct boxes",
+  "overallFeedback": [],
+  "checkAnswer": "Check",
+  "submitAnswer": "Submit",
+  "tryAgain": "Retry",
+  "showSolution": "Show solution",
+  "dropZoneIndex": "Drop Zone @index.",
+  "empty": "Drop Zone @index is empty.",
+  "contains": "Drop Zone @index contains draggable @draggable.",
+  "ariaDraggableIndex": "@index of @count draggables.",
+  "tipLabel": "Show tip",
+  "correctText": "Correct!",
+  "incorrectText": "Incorrect!",
+  "resetDropTitle": "Reset drop",
+  "resetDropDescription": "Are you sure you want to reset this drop zone?",
+  "grabbed": "Draggable is grabbed.",
+  "cancelledDragging": "Cancelled dragging.",
+  "correctAnswer": "Correct answer:",
+  "feedbackHeader": "Feedback",
+  "behaviour": {
+   "enableRetry": true,
+   "enableSolutionsButton": true,
+   "enableCheckButton": true,
+   "instantFeedback": false
+  },
+  "scoreBarLabel": "You got :num out of :total points",
+  "a11yCheck": "Check the answers. The responses will be marked as correct, incorrect, or unanswered.",
+  "a11yShowSolution": "Show the solution. The task will be marked with its correct solution.",
+  "a11yRetry": "Retry the task. Reset all responses and start the task over again."
+ },
+ "H5P.Blanks 1.14": {
+  "media": {
+   "disableImageZooming": false
+  },
+  "text": "Fill in the missing words",
+  "questions": [],
+  "overallFeedback": [],
+  "showSolutions": "Show solution",
+  "tryAgain": "Retry",
+  "checkAnswer": "Check",
+  "submitAnswer": "Submit",
+  "notFilledOut": "Please fill in all blanks to view solution",
+  "answerIsCorrect": "':ans' is correct",
+  "answerIsWrong": "':ans' is wrong",
+  "answeredCorrectly": "Answered correctly",
+  "answeredIncorrectly": "Answered incorrectly",
+  "solutionLabel": "Correct answer:",
+  "inputLabel": "Blank input @num of @total",
+  "inputHasTipLabel": "Tip available",
+  "tipLabel": "Tip",
+  "behaviour": {
+   "enableRetry": true,
+   "enableSolutionsButton": true,
+   "enableCheckButton": true,
+   "autoCheck": false,
+   "caseSensitive": true,
+   "showSolutionsRequiresInput": true,
+   "separateLines": false,
+   "confirmCheckDialog": false,
+   "confirmRetryDialog": false,
+   "acceptSpellingErrors": false
+  },
+  "confirmCheck": {
+   "header": "Finish ?",
+   "body": "Are you sure you wish to finish ?",
+   "cancelLabel": "Cancel",
+   "confirmLabel": "Finish"
+  },
+  "confirmRetry": {
+   "header": "Retry ?",
+   "body": "Are you sure you wish to retry ?",
+   "cancelLabel": "Cancel",
+   "confirmLabel": "Confirm"
+  },
+  "scoreBarLabel": "You got :num out of :total points",
+  "a11yCheck": "Check the answers. The responses will be marked as correct, incorrect, or unanswered.",
+  "a11yShowSolution": "Show the solution. The task will be marked with its correct solution.",
+  "a11yRetry": "Retry the task. Reset all responses and start the task over again.",
+  "a11yCheckingModeHeader": "Checking mode"
+ },
+ "H5P.MarkTheWords 1.11": {
+  "media": {
+   "disableImageZooming": false
+  },
+  "overallFeedback": [],
+  "checkAnswerButton": "Check",
+  "submitAnswerButton": "Submit",
+  "tryAgainButton": "Retry",
+  "showSolutionButton": "Show solution",
+  "behaviour": {
+   "enableRetry": true,
+   "enableSolutionsButton": true,
+   "enableCheckButton": true,
+   "showScorePoints": true
+  },
+  "correctAnswer": "Correct!",
+  "incorrectAnswer": "Incorrect!",
+  "missedAnswer": "Answer not found!",
+  "displaySolutionDescription": "Task is updated to contain the solution.",
+  "scoreBarLabel": "You got :num out of :total points",
+  "a11yFullTextLabel": "Full readable text",
+  "a11yClickableTextLabel": "Full text where words can be marked",
+  "a11ySolutionModeHeader": "Solution mode",
+  "a11yCheckingHeader": "Checking mode",
+  "a11yCheck": "Check the answers. The responses will be marked as correct, incorrect, or unanswered.",
+  "a11yShowSolution": "Show the solution. The task will be marked with its correct solution.",
+  "a11yRetry": "Retry the task. Reset all responses and start the task over again."
+ },
+ "H5P.SortParagraphs 0.11": {
+  "media": {
+   "disableImageZooming": false
+  },
+  "paragraphs": [],
+  "overallFeedback": [],
+  "behaviour": {
+   "scoringMode": "positions",
+   "applyPenalties": true,
+   "duplicatesInterchangeable": true,
+   "addButtonsForMovement": true,
+   "enableRetry": true,
+   "enableSolutionsButton": true
+  },
+  "l10n": {
+   "checkAnswer": "Check",
+   "submitAnswer": "Submit",
+   "tryAgain": "Retry",
+   "showSolution": "Show solution",
+   "up": "Up",
+   "down": "Down",
+   "disabled": "Disabled"
+  },
+  "a11y": {
+   "check": "Check the answers. The responses will be marked as correct or incorrect.",
+   "showSolution": "Show the solution. The correct solution will be displayed.",
+   "retry": "Retry the task. Reset all elements and start the task over again.",
+   "yourResult": "You got @score out of @total points",
+   "listDescription": "Sortable list of paragraphs.",
+   "listDescriptionCheckAnswer": "List of paragraphs with results.",
+   "listDescriptionShowSolution": "List of paragraphs with solutions.",
+   "paragraph": "Paragraph",
+   "correct": "correct",
+   "wrong": "wrong",
+   "point": "@score point",
+   "sevenOfNine": "@current of @total",
+   "currentPosition": "Current position in list",
+   "instructionsSelected": "Press spacebar to reorder",
+   "instructionsGrabbed": "Press up and down arrow keys to change position, spacebar to drop, escape to cancel",
+   "grabbed": "Grabbed",
+   "moved": "Moved",
+   "dropped": "Dropped",
+   "reorderCancelled": "Reorder cancelled",
+   "finalPosition": "Final position",
+   "nextParagraph": "Next paragraph",
+   "correctParagraph": "Correct paragraph at position"
+  }
+ },
+ "H5P.Summary 1.10": {
+  "intro": "Choose the correct statement.",
+  "summaries": [],
+  "overallFeedback": [],
+  "solvedLabel": "Progress:",
+  "scoreLabel": "Wrong answers:",
+  "resultLabel": "Your result",
+  "labelCorrect": "Correct.",
+  "labelIncorrect": "Incorrect! Please try again.",
+  "alternativeIncorrectLabel": "Incorrect",
+  "labelCorrectAnswers": "Correct answers.",
+  "tipButtonLabel": "Show tip",
+  "scoreBarLabel": "You got :num out of :total points",
+  "progressText": "Progress :num of :total"
+ }
+}

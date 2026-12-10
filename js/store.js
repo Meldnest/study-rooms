@@ -15,6 +15,7 @@ export const blank = () => ({
   chapters: {},             // n -> { done, doneAt, lab, labAt }
   audio: {},                // audioId -> { pos, done, doneAt, listened, at }
   resources: {},            // resourceId -> { openedAt }
+  acts: {},                 // activity or scenario id -> { score, max, at, best, end? }   (components/engage.js)
   custom: [],               // user-added resources
   timeDev: {},              // deviceId -> { "YYYY-MM-DD": seconds }   (summed across devices)
   days: {},                 // "YYYY-MM-DD" -> 1 for every active study day (streaks)

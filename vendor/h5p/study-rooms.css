@@ -1,0 +1,7 @@
+/* Loaded inside each activity's frame (js/h5p.js customCss): fit H5P to Study Rooms. */
+html, body { background: transparent; margin: 0; }
+.h5p-content { border: 0 !important; background: transparent !important; }
+.h5p-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; background: #eef2fb; border-radius: 4px; padding: 0 .25em; }
+.h5p-joubelui-button, .h5p-question-buttons .h5p-joubelui-button { background-color: #326ce5; }
+.h5p-joubelui-button:hover { background-color: #1f4fbf; }
+.h5p-joubelui-button:focus-visible { outline: 3px solid #0b3fd6; outline-offset: 2px; }

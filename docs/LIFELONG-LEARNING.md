@@ -30,6 +30,9 @@ All new fields are optional and backward compatible: a room without them renders
 | `developments` | What's changing | `{ title, date, body, sources }`: releases, defaults and deadlines. | Every item dated (YYYY-MM) with at least one primary source. |
 | `transfer` | Apply it elsewhere | Where the same idea appears in other systems (cloud, Kubernetes, networks, other OSes). | Name the shared principle, not just the tool. |
 | `deeper` | Go deeper | `{ title, url, note? }`: primary sources (man pages, specifications, upstream docs, papers). | Primary over secondary; https only. |
+| `figures` | How it works underneath | Diagrams drawn by the app, with tap-to-explain notes. | See [ENGAGEMENT.md](ENGAGEMENT.md). |
+| `activities` | Check your mental model | Short H5P activities: drag the words, blanks, mark the words, sequence, summary. | Aimed at a real misconception; see [ENGAGEMENT.md](ENGAGEMENT.md). |
+| `scenarios` | Work the incident | Branching incidents with good, acceptable and bad endings. | From real failure modes; see [ENGAGEMENT.md](ENGAGEMENT.md). |
 
 Room-level fields:
 
@@ -87,6 +90,7 @@ Chapter reviews and flashcards share one schedule: 1, 3, 7, 21, 60, 180 and 365 
 - Operational challenges from current practice: scale, security, reliability, cost, automation and AI-assisted operations where relevant.
 - Developments with a month, a source and why it matters to an operator.
 - Transfer: name the same principle in at least one other system.
+- A figure where structure matters, one or two activities, and an incident where the chapter meets production ([ENGAGEMENT.md](ENGAGEMENT.md)).
 - Original wording. No course text, no exam questions.
 - British English, short sentences, no unexplained acronyms.
 
