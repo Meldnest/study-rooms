@@ -8,7 +8,9 @@ const ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
 const isStr = v => typeof v === "string" && v.trim().length > 0;
 const isArr = Array.isArray;
 // Lifelong-learning chapter sections (docs/LIFELONG-LEARNING.md). All optional; kept by normalizeRoom.
-export const LIFELONG_FIELDS = ["concepts", "principles", "underTheHood", "practice", "challenges", "developments", "transfer", "deeper"];
+export const LIFELONG_FIELDS = ["concepts", "principles", "underTheHood", "practice", "challenges", "developments", "transfer", "deeper", "ai"];
+// Kinds of point in a chapter's "How AI changes this" section, in the order the Learn page shows them.
+export const AI_KINDS = ["use", "risk", "check", "workload"];
 // Interactive chapter sections (docs/ENGAGEMENT.md). Optional; kept by normalizeRoom.
 export const ENGAGE_FIELDS = ["activities", "figures", "scenarios"];
 export const QUESTION_KINDS = ["recall", "explain", "predict", "diagnose", "design"];
@@ -41,7 +43,8 @@ Top level (required unless marked optional):
       kind "flow": nodes: [{ label }] 2-8, edges?: [labels], loop?: label. "cycle": nodes 3-6, center?. "stack": layers 2-9 top to bottom, boundary?: { after: n, label }, side?: { top, bottom }.
       "tree": root: { label, children: [...] } up to 4 levels. "sequence": actors: [2-5 names], messages: [{ from, to, label, reply?: true }]. "segments": segments: [{ label, size }], scale?: { start, end }. "compare": columns: [{ title, items: [{ label }] }] 2-3.
     scenarios: [{ id, title, brief, start, nodes: { stepId: { text, choices: [{ label, to, feedback? }] } or { text, end: "good"|"ok"|"bad", debrief } } }] branching incidents with no loops and at least one good ending.
-  Lifelong-learning sections (optional, recommended): concepts: [ids from the shared concept map, e.g. "linux.processes"], principles: [2-4 first principles], underTheHood: [2-4 short paragraphs on how it works], practice: [{ title, predict, steps, explain }] experiments where the learner predicts before running, challenges: [{ title, body, sources?: [{ title, url }] }] today's operational challenges, developments: [{ title, date: "YYYY-MM", body, sources: [{ title, url }] }] what is changing, transfer: [where the same idea applies elsewhere], deeper: [{ title, url, note? }] primary sources
+  Lifelong-learning sections (optional, recommended): concepts: [ids from the shared concept map, e.g. "linux.processes"], principles: [2-4 first principles], underTheHood: [2-4 short paragraphs on how it works], practice: [{ title, predict, steps, explain }] experiments where the learner predicts before running, challenges: [{ title, body, sources?: [{ title, url }] }] today's operational challenges, developments: [{ title, date: "YYYY-MM", body, sources: [{ title, url }] }] what is changing, transfer: [where the same idea applies elsewhere], deeper: [{ title, url, note? }] primary sources,
+    ai: { summary?, points: [{ kind: "use"|"risk"|"check"|"workload", title, body, sources?: [{ title, url }] }] 2-4, try?: { title, ask, check } } "How AI changes this", only in chapters where AI really changes the work: how people use AI for it (use), new risks it brings (risk, with sources), what a person must still check and why the fundamentals make that possible (check), and how AI workloads change the technology itself (workload, with sources). try: something to ask an AI assistant, and how to verify its answer from first principles
 - cards: flashcards { id: unique, chapter: n, front: question or term, back: answer, hot?: true for topics newly added or emphasised }
 - questions: multiple choice { id: unique, chapter: n, question, options: [3-5 strings], answer: index of the correct option (0-based), explanation: why it is right, hot?: true, kind?: "recall"|"explain"|"predict"|"diagnose"|"design", domain?: the domain id it tests (default: its chapter's first domain), form?: e.g. "A" to hold it back for timed exam form A (it then appears only in that exam, never in quizzes) }
 - papers (optional): practice exams of two kinds.
@@ -81,6 +84,22 @@ function checkLifelong(c, err, warn) {
     sources(x.sources, `development "${x.title}"`, true);
   });
   list("deeper", (x, j) => { if (!isStr(x.title) || !/^https:\/\//.test(x.url || "")) err(`${at}: deeper[${j}] needs a title and an https url.`); });
+  if (c.ai != null) checkAI(c.ai, at, err, warn, sources);
+}
+
+// "How AI changes this": { summary?, points: [{ kind, title, body, sources? }], try?: { title, ask, check } }.
+// Risks and AI workloads are about real tools and incidents, so they should say where the facts come from.
+function checkAI(a, at, err, warn, sources) {
+  if (!a || typeof a !== "object" || isArr(a)) return err(`${at}: ai must be an object { summary?, points, try? }.`);
+  if (a.summary != null && !isStr(a.summary)) err(`${at}: ai.summary must be text.`);
+  if (!isArr(a.points) || !a.points.length) err(`${at}: ai needs points: [{ kind, title, body, sources? }].`);
+  else a.points.forEach((x, j) => {
+    x = x || {};
+    if (!isStr(x.title) || !isStr(x.body)) return err(`${at}: ai.points[${j}] needs a title and a body.`);
+    if (!AI_KINDS.includes(x.kind)) err(`${at}: ai point "${x.title}": kind must be one of ${AI_KINDS.join(", ")}.`);
+    sources(x.sources, `ai point "${x.title}"`, x.kind === "risk" || x.kind === "workload");
+  });
+  if (a.try != null && (!isStr(a.try?.title) || !isStr(a.try?.ask) || !isStr(a.try?.check))) err(`${at}: ai.try needs a title, ask (what to ask an assistant) and check (how to verify the answer).`);
 }
 
 // Activities, figures and scenarios of one chapter. ids: every id used so far in the room.

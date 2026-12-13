@@ -1,7 +1,8 @@
 // Learn: one chapter at a time (#learn/<n>). Lifelong rooms (docs/LIFELONG-LEARNING.md) teach from first principles:
 // summary, what the chapter builds on, first principles, how it works underneath (with figures), key points,
 // predict-then-check experiments, work scenarios, interactive activities, today's operational challenges, an incident
-// to work, what's changing, where else the idea applies, what it leads to, then audio, deeper sources and the lab.
+// to work, what's changing, how AI changes the work, where else the idea applies, what it leads to, then audio,
+// deeper sources and the lab.
 // Rooms without those sections show only what they have. Activities, figures and incidents: docs/ENGAGEMENT.md.
 // The chapter's flashcards and quiz and the way on to the next chapter end the page; the chapter list sits beside it.
 import { CH, CARDS, QS, DOM, LAB_CH, ROOM, label } from "../room.js";
@@ -16,6 +17,7 @@ import { examLensOn } from "../lens.js";
 import { loadConcepts, conceptMastery, prerequisitesOf, dependentsOf, whereTaught, MASTERED } from "../concepts.js";
 import { gatherRooms, progressFor } from "../conceptdata.js";
 import { figuresHTML, activitiesHTML, scenariosHTML, bindEngage } from "../components/engage.js";
+import { aiHTML } from "../aisection.js";
 import { esc, md, pct, copyText, announce, DAY } from "../util.js";
 
 const lastCh = () => Prefs.get().lastCh?.[Store.roomId];
@@ -64,6 +66,7 @@ export function renderLearn(el, ctx, params = {}) {
    ${section("Operational challenges today", challenges)}
    ${section("Work the incident", scenariosHTML(L.scenarios), "scens")}
    ${section("What's changing", devs)}
+   ${section("How AI changes this", aiHTML(L.ai, asOf), "aisec")}
    ${section("Apply it elsewhere", L.transfer.length ? `<ul>${L.transfer.map(x => `<li>${md(x)}</li>`).join("")}</ul>` : "")}
    ${c.k.length ? `<div class="clinks" data-leads aria-live="polite"></div>` : ""}
    ${audio.length ? `<h2>Listen</h2>${audio.map(a => trackHTML(a, { compact: true })).join("")}` : ""}

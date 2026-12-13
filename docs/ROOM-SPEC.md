@@ -59,6 +59,8 @@ Rooms built for lifelong learning add these fields; rooms without them render as
     "practice": [{ "title": "…", "predict": "…", "steps": "…", "explain": "…" }],   // predict, then check
     "challenges": [{ "title": "…", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
     "developments": [{ "title": "…", "date": "2026-05", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
+    "ai": { "summary": "…", "points": [{ "kind": "risk", "title": "…", "body": "…", "sources": [{ "title": "…", "url": "https://…" }] }],
+            "try": { "title": "…", "ask": "…", "check": "…" } },   // How AI changes this: kinds use, risk, check, workload
     "transfer": ["…"],                                      // where the same idea applies elsewhere
     "deeper": [{ "title": "…", "url": "https://…", "note": "…" }],  // primary sources
     "figures": [{ "id": "f14-1", "kind": "flow", "title": "…", "nodes": [{ "label": "…", "note": "…" }] }],      // drawn diagrams
@@ -69,7 +71,7 @@ Rooms built for lifelong learning add these fields; rooms without them render as
 }
 ```
 
-Figures, activities and incidents, with every kind and rule: [ENGAGEMENT.md](ENGAGEMENT.md). The validator checks that concept ids are well formed, that every development has a date and a source, and that sources and deeper links use https. The site build also checks `rooms/concepts.json` (unique ids, known prerequisites, no cycles).
+Figures, activities and incidents, with every kind and rule: [ENGAGEMENT.md](ENGAGEMENT.md). The validator checks that concept ids are well formed, that every development has a date and a source, that `ai` points have a known kind (risks and workloads without a source get a warning), and that sources and deeper links use https. The site build also checks `rooms/concepts.json` (unique ids, known prerequisites, no cycles).
 
 ## Rules the validator enforces
 

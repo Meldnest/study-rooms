@@ -20,7 +20,7 @@ export function loadRoom(pack) {
   DOM = Object.fromEntries(pack.domains.map(d => [d.id, [d.name, d.weight]]));
   COMP = Object.fromEntries(pack.domains.map(d => [d.id, d.competencies || []]));
   CH = pack.chapters.map(c => ({ n: c.n, t: c.title, d: c.domains || [], s: c.summary || "", p: c.points || [], c: c.examples || [], k: c.concepts || [],
-    L: { principles: c.principles || [], underTheHood: c.underTheHood || [], practice: c.practice || [], challenges: c.challenges || [], developments: c.developments || [], transfer: c.transfer || [], deeper: c.deeper || [],
+    L: { principles: c.principles || [], underTheHood: c.underTheHood || [], practice: c.practice || [], challenges: c.challenges || [], developments: c.developments || [], transfer: c.transfer || [], deeper: c.deeper || [], ai: c.ai?.points?.length ? c.ai : null,
       activities: c.activities || [], figures: c.figures || [], scenarios: c.scenarios || [] } }));
   CARDS = pack.cards.map(c => { const a = [c.chapter, c.front, c.back, c.hot ? 1 : 0]; a.id = c.id; return a; });
   QS = pack.questions.filter(q => q.form == null).map(q => { const a = [q.chapter, q.question, q.options, q.answer, q.explanation || "", q.hot ? 1 : 0]; a.id = q.id; a.kind = q.kind || "recall"; return a; });

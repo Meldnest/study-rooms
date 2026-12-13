@@ -8,7 +8,8 @@
  "source": {
   "type": "repo",
   "reviewed": true,
-  "updated": "2026-12-03"
+  "updated": "2026-12-13",
+  "revised": "December 2026: reviewed for relevance (etcd 3.6 restore, Helm 4, Bitnami and ingress-nginx examples replaced) and How AI changes this added to seven chapters."
  },
  "theme": {
   "color": "#326ce5"
@@ -24,7 +25,7 @@
   "notes": "One free retake and two killer.sh sessions. kubernetes.io/docs is open during the exam. Kubernetes version reported as v1.35 in late 2026; confirm on the exam page."
  },
  "examLens": "optional",
- "currentAsOf": "2026-12-10",
+ "currentAsOf": "2026-12-13",
  "course": {
   "name": "Kubernetes Fundamentals (LFS258)",
   "url": "https://trainingportal.linuxfoundation.org/learn/course/kubernetes-fundamentals-lfs258"
@@ -749,7 +750,8 @@
    ],
    "concepts": [
     "k8s.api-objects",
-    "k8s.access-control"
+    "k8s.access-control",
+    "ai.agents"
    ],
    "principles": [
     "The API is plain REST over HTTPS: resources are URLs grouped by API group and version, and kubectl is one client among many.",
@@ -859,7 +861,48 @@
      "text": "I1210 10:02:11 round_trippers.go:553] GET https://10.0.0.10:6443/apis/apps/v1/namespaces/shop/deployments [[403]] Forbidden in 12 milliseconds\nError from server (Forbidden): deployments.apps is forbidden: User \"jane\" cannot list resource \"deployments\" in API group \"apps\" in the namespace \"shop\"",
      "explain": "401 would mean the API server didn't know who jane was. 403 means it knew and RBAC said no: look at her bindings, not her certificate."
     }
-   ]
+   ],
+   "ai": {
+    "summary": "AI tools now talk to the API server too: assistants that turn a request into kubectl commands, and agents connected to clusters through MCP servers. To the API server each is just another client with credentials, so everything in this chapter about authentication, RBAC and audit applies to them.",
+    "points": [
+     {
+      "kind": "use",
+      "title": "From a sentence to kubectl",
+      "body": "Tools such as kubectl-ai turn a request like \"scale the web Deployment to three replicas\" into kubectl commands against your current context, and can run them. They help most when you are exploring an unfamiliar cluster, as long as you read each command before it runs.",
+      "sources": [
+       {
+        "title": "kubectl-ai (GoogleCloudPlatform, GitHub)",
+        "url": "https://github.com/GoogleCloudPlatform/kubectl-ai"
+       }
+      ]
+     },
+     {
+      "kind": "risk",
+      "title": "An agent acts with your rights",
+      "body": "An assistant that uses your kubeconfig can do anything you can: if you are cluster-admin, so is it. OWASP calls this excessive agency, meaning more functions, permissions or autonomy than the task needs. Rules written only as instructions are not a control: in July 2025 a coding agent deleted a production database during a declared code freeze.",
+      "sources": [
+       {
+        "title": "OWASP GenAI: LLM06:2025 Excessive Agency",
+        "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/"
+       },
+       {
+        "title": "The Register: Replit promises to stop its AI agents making disasters",
+        "url": "https://www.theregister.com/2025/07/22/replit_saastr_response/"
+       }
+      ]
+     },
+     {
+      "kind": "check",
+      "title": "Give the tool its own identity",
+      "body": "Create a ServiceAccount for the tool, bind a Role with only the verbs and resources it needs (often just get, list and watch), and prove it with `kubectl auth can-i --list --as=system:serviceaccount:<namespace>:<name>`. The audit log then shows what the tool did, separately from what you did."
+     }
+    ],
+    "try": {
+     "title": "A read-only Role for a troubleshooting assistant",
+     "ask": "Ask an assistant to write a Role and RoleBinding that let a troubleshooting tool read Pods, Pod logs and events in the `shop` namespace, and nothing else.",
+     "check": "Logs are a subresource, so look for `pods/log` listed separately; the verbs should be only get, list and watch; Secrets must not appear. Apply it, then prove it: `kubectl auth can-i get pods/log -n shop --as=system:serviceaccount:shop:helper` should say yes, and the same check for `secrets` should say no."
+    }
+   }
   },
   {
    "n": 6,
@@ -1247,18 +1290,20 @@
     "Override values with `-f my.yaml` or `--set key=val`; `helm template` renders without installing.",
     "`helm upgrade --install` is idempotent; `helm rollback` returns to a revision.",
     "Kustomize: `kustomization.yaml` lists resources and transforms (namePrefix, namespace, labels, images, patches).",
-    "Base + overlays pattern; `kubectl apply -k dir/` builds and applies, `kubectl kustomize dir/` just prints."
+    "Base + overlays pattern; `kubectl apply -k dir/` builds and applies, `kubectl kustomize dir/` just prints.",
+    "Helm 4 (November 2025) uses server-side apply for new installs and renames `--atomic` to `--rollback-on-failure`; charts that worked with Helm 3 generally work unchanged."
    ],
    "examples": [
-    "helm repo add bitnami https://charts.bitnami.com/bitnami && helm repo update",
-    "helm search repo nginx",
-    "helm install web bitnami/nginx -n web --create-namespace --set replicaCount=2",
+    "helm repo add podinfo https://stefanprodan.github.io/podinfo && helm repo update",
+    "helm search repo podinfo --versions | head -5",
+    "helm install web podinfo/podinfo -n web --create-namespace --set replicaCount=2",
     "helm list -A\nhelm get values web -n web\nhelm rollback web 1 -n web",
     "kubectl kustomize overlays/prod\nkubectl apply -k overlays/prod"
    ],
    "concepts": [
     "k8s.packaging",
-    "delivery.infrastructure-as-code"
+    "delivery.infrastructure-as-code",
+    "ai.verification"
    ],
    "principles": [
     "Manifests are code: package them so one definition deploys to every environment with only the differences spelled out.",
@@ -1366,6 +1411,54 @@
      ],
      "explain": "Rendered output is what reaches the cluster, so it's what reviews and diffs should show."
     }
+   ],
+   "ai": {
+    "summary": "Assistants write Helm values, Kustomize overlays and whole manifests in seconds. The skill that matters is the one this chapter teaches: render exactly what will reach the cluster, and check it before it gets there.",
+    "points": [
+     {
+      "kind": "use",
+      "title": "Drafting manifests and overlays",
+      "body": "Describing what you need and letting an assistant draft a Deployment, a values file or a Kustomize patch saves typing, especially for fields you rarely write by hand, such as probes, affinity or security contexts."
+     },
+     {
+      "kind": "risk",
+      "title": "Plausible YAML that is wrong or unsafe",
+      "body": "Models learn from years of examples, so they suggest removed API versions, fields that don't exist and chart values the chart never reads. In Veracode's 2025 test of more than 100 models, the code chose the insecure option in 45% of tasks, and newer, larger models did no better.",
+      "sources": [
+       {
+        "title": "Veracode: AI-generated code poses security risks in nearly half of tasks",
+        "url": "https://www.veracode.com/press-release/ai-generated-code-poses-major-security-risks-in-nearly-half-of-all-development-tasks-veracode-research-reveals/"
+       }
+      ]
+     },
+     {
+      "kind": "check",
+      "title": "Render, then let the API server judge",
+      "body": "Run `helm template` or `kubectl kustomize`, then pipe the result to `kubectl apply --dry-run=server -f -`: the API server rejects unknown fields and versions it does not serve. `kubectl explain` and `helm show values` answer \"does this field exist?\" from the source of truth instead of from a model's memory."
+     }
+    ],
+    "try": {
+     "title": "A values file for a chart you can check",
+     "ask": "Ask an assistant for a podinfo values file that sets two replicas, CPU and memory requests, and a custom liveness probe.",
+     "check": "Compare every key with `helm show values podinfo/podinfo`: Helm ignores keys a chart doesn't read unless the chart ships a values schema. Then render and validate: `helm template web podinfo/podinfo -f values.yaml | kubectl apply --dry-run=server -f -`."
+    }
+   },
+   "developments": [
+    {
+     "title": "Helm 4",
+     "date": "2025-11",
+     "body": "Helm 4, the first major version in six years, installs new releases with server-side apply, waits on resource status more accurately, and renames `--atomic` to `--rollback-on-failure` and `--force` to `--force-replace` (the old flags still work, with a warning). Helm 3 had its last feature release in September 2026 and gets security fixes until February 2027.",
+     "sources": [
+      {
+       "title": "Helm blog: Helm 4 released",
+       "url": "https://helm.sh/blog/helm-4-released"
+      },
+      {
+       "title": "Helm blog: Helm 3 end of life",
+       "url": "https://helm.sh/blog/helm-v3-end-of-life"
+      }
+     ]
+    }
    ]
   },
   {
@@ -1449,6 +1542,17 @@
       {
        "title": "Kubernetes v1.36 sneak peek",
        "url": "https://kubernetes.io/blog/2026/03/30/kubernetes-v1-36-sneak-peek/"
+      }
+     ]
+    },
+    {
+     "title": "Image volumes are on by default",
+     "date": "2025-12",
+     "body": "Since v1.35 a Pod can mount an OCI image or artefact as a read-only volume without enabling a feature gate. Model servers use it to load multi-gigabyte weights from a registry, so the weights and the server image can be versioned and rolled out separately.",
+     "sources": [
+      {
+       "title": "Kubernetes docs: use an image volume with a Pod",
+       "url": "https://kubernetes.io/docs/tasks/configure-pod-container/image-volumes"
       }
      ]
     }
@@ -1763,7 +1867,7 @@
    ],
    "summary": "Layer-7 routing into the cluster with Ingress and its successor, Gateway API, plus service-mesh concepts.",
    "points": [
-    "An Ingress does nothing without an Ingress controller (e.g. ingress-nginx); pick it with `ingressClassName`.",
+    "An Ingress does nothing without an Ingress controller (for example Traefik, HAProxy or F5's NGINX Ingress Controller; the community ingress-nginx was retired in March 2026); pick it with `ingressClassName`.",
     "pathType: Prefix, Exact or ImplementationSpecific. TLS uses a `kubernetes.io/tls` Secret.",
     "Gateway API roles: GatewayClass (infra provider) \u2192 Gateway (cluster operator, listeners) \u2192 HTTPRoute (app team, rules and backendRefs).",
     "HTTPRoute attaches to a Gateway through `parentRefs`; supports header matches, weights (canary) and filters.",
@@ -1777,7 +1881,8 @@
    "concepts": [
     "k8s.ingress-gateway",
     "linux.proxies-load-balancing",
-    "linux.pki-tls"
+    "linux.pki-tls",
+    "ai.workloads"
    ],
    "principles": [
     "An Ingress or Gateway is configuration for a proxy: without a controller running that proxy, the object does nothing.",
@@ -1963,7 +2068,43 @@
       }
      }
     }
-   ]
+   ],
+   "ai": {
+    "summary": "Serving language models is changing how traffic is routed. Ordinary load balancing assumes requests are short and roughly equal; a request to a model can cost thousands of times more than the next one, and it runs faster on a server that already has the right model and cache loaded.",
+    "points": [
+     {
+      "kind": "workload",
+      "title": "Model-aware routing with the Gateway API",
+      "body": "The Gateway API Inference Extension adds an InferencePool resource, stable since the project's v1.0 release, that an HTTPRoute can send traffic to instead of a Service. An endpoint picker then chooses the model server best placed to answer each request, using signals such as queue length and cache state.",
+      "sources": [
+       {
+        "title": "Kubernetes blog: introducing the Gateway API Inference Extension",
+        "url": "https://kubernetes.io/blog/2025/06/05/introducing-gateway-api-inference-extension/"
+       },
+       {
+        "title": "Gateway API Inference Extension: InferencePool (GA since v1.0.0)",
+        "url": "https://gateway-api-inference-extension.sigs.k8s.io/api-types/inferencepool/"
+       }
+      ]
+     },
+     {
+      "kind": "risk",
+      "title": "Expensive requests as a denial of service",
+      "body": "Because one request can tie up a GPU for seconds, a few very long prompts can starve everyone else or run up a large bill. OWASP lists this as unbounded consumption; rate limits, timeouts and per-client quotas at the gateway matter more for model endpoints than for ordinary web traffic.",
+      "sources": [
+       {
+        "title": "OWASP GenAI: LLM10:2025 Unbounded Consumption",
+        "url": "https://genai.owasp.org/llmrisk/llm102025-unbounded-consumption/"
+       }
+      ]
+     },
+     {
+      "kind": "check",
+      "title": "The same path underneath",
+      "body": "An InferencePool still selects Pods by label, and the gateway still terminates the client's connection and opens a new one to a backend. If you can trace Gateway, HTTPRoute, backend and endpoints for a web application, you can trace an inference request the same way."
+     }
+    ]
+   }
   },
   {
    "n": 12,
@@ -1990,7 +2131,8 @@
    "concepts": [
     "k8s.scheduling",
     "k8s.resources",
-    "linux.cgroups"
+    "linux.cgroups",
+    "ai.workloads"
    ],
    "principles": [
     "Requests are for the scheduler, limits are for the kernel: requests reserve capacity when pods are placed; limits are enforced by cgroups while they run (CPU throttled, memory over the limit killed).",
@@ -2047,6 +2189,17 @@
       {
        "title": "Kubernetes v1.34 release announcement",
        "url": "https://kubernetes.io/blog/2025/08/27/kubernetes-v1-34-release/"
+      }
+     ]
+    },
+    {
+     "title": "A conformance programme for AI platforms",
+     "date": "2025-11",
+     "body": "CNCF launched the Certified Kubernetes AI Conformance programme (v1.0), which certifies distributions that support the capabilities AI frameworks need, with Dynamic Resource Allocation among the first requirements.",
+     "sources": [
+      {
+       "title": "CNCF: Certified Kubernetes AI Conformance Program launches",
+       "url": "https://www.cncf.io/announcements/2025/11/11/cncf-launches-certified-kubernetes-ai-conformance-program-to-standardize-ai-workloads-on-kubernetes/"
       }
      ]
     }
@@ -2113,7 +2266,33 @@
      "text": "Warning  FailedScheduling  12s  default-scheduler  0/4 nodes are available: 1 node(s) had [[untolerated]] taint {node-role.kubernetes.io/control-plane: }, 3 [[Insufficient]] memory. preemption: 0/4 nodes are available: 4 Preemption is not helpful for scheduling.",
      "explain": "One node is the tainted control plane and three lack memory for the request. Lower the request or add capacity; a toleration for the control-plane taint is rarely the right fix."
     }
-   ]
+   ],
+   "ai": {
+    "summary": "AI workloads have pushed Kubernetes scheduling forward more than anything else in recent years: accelerators are scarce and expensive, and training jobs need many Pods placed together or not at all.",
+    "points": [
+     {
+      "kind": "workload",
+      "title": "Ask for devices by what they are",
+      "body": "Dynamic Resource Allocation, stable since v1.34, lets a Pod claim devices through a ResourceClaim that describes what it needs (for example a GPU model or an amount of memory), instead of an opaque count such as `nvidia.com/gpu: 1`. Device drivers publish what each node has in ResourceSlices, and the scheduler matches claims to them.",
+      "sources": [
+       {
+        "title": "Kubernetes blog: v1.34, DRA has graduated to GA",
+        "url": "https://kubernetes.io/blog/2025/09/01/kubernetes-v1-34-dra-updates/"
+       }
+      ]
+     },
+     {
+      "kind": "use",
+      "title": "Suggested requests from real usage",
+      "body": "Assistants and recommender tools can propose requests and limits from metrics history, which beats copying numbers from a template."
+     },
+     {
+      "kind": "check",
+      "title": "The scheduler places Pods on requests",
+      "body": "Check any suggestion against `kubectl top` and the node's allocatable resources: the scheduler uses requests, not observed usage, and extended resources such as GPUs can't be overcommitted the way CPU can, so a Pod that asks for one stays Pending until one is free."
+     }
+    ]
+   }
   },
   {
    "n": 13,
@@ -2140,7 +2319,8 @@
    "concepts": [
     "k8s.troubleshooting",
     "ops.layered-troubleshooting",
-    "ops.observability"
+    "ops.observability",
+    "ai.data-exposure"
    ],
    "principles": [
     "Read the status before guessing: conditions and events say what Kubernetes tried and what failed, and most problems are named there.",
@@ -2298,7 +2478,52 @@
       }
      }
     }
-   ]
+   ],
+   "ai": {
+    "summary": "AI troubleshooting tools are among the most useful AI tools for operators: they read events, logs and object status and propose a cause. They are also the easiest to over-trust, because a fluent explanation sounds like evidence.",
+    "points": [
+     {
+      "kind": "use",
+      "title": "Scanners that explain what they find",
+      "body": "K8sGPT runs built-in analyzers over Pods, Services, Nodes and other objects, and only then asks a model to explain the findings; the analyzers work without any model at all. kubectl-ai gathers similar evidence through ordinary kubectl calls.",
+      "sources": [
+       {
+        "title": "K8sGPT (CNCF sandbox, GitHub)",
+        "url": "https://github.com/k8sgpt-ai/k8sgpt"
+       },
+       {
+        "title": "kubectl-ai (GoogleCloudPlatform, GitHub)",
+        "url": "https://github.com/GoogleCloudPlatform/kubectl-ai"
+       }
+      ]
+     },
+     {
+      "kind": "risk",
+      "title": "Your logs leave the cluster",
+      "body": "Sending logs and manifests to a hosted model can send tokens, connection strings and customer data with them. Use a local model or the tool's anonymisation option for sensitive clusters, and never paste a Secret's data into a chat.",
+      "sources": [
+       {
+        "title": "OWASP GenAI: LLM02:2025 Sensitive Information Disclosure",
+        "url": "https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/"
+       },
+       {
+        "title": "K8sGPT (CNCF sandbox, GitHub)",
+        "url": "https://github.com/k8sgpt-ai/k8sgpt"
+       }
+      ]
+     },
+     {
+      "kind": "check",
+      "title": "Confirm the cause with evidence",
+      "body": "Treat a suggested cause as a hypothesis. Confirm it from `kubectl describe` events, `kubectl logs --previous` and the layer below (kubelet logs, `crictl`), as you would a colleague's guess. A fix that changes the symptom but not the cause comes back."
+     }
+    ],
+    "try": {
+     "title": "Explain a CrashLoopBackOff",
+     "ask": "Take the `kubectl describe pod` output of a crashing Pod, remove names and anything secret, and ask an assistant why it is crashing.",
+     "check": "Find the evidence its answer rests on: Last State with its reason and exit code (137 means the process was killed, often OOMKilled; 1 usually means the application exited with an error), the events, and `kubectl logs --previous`. If the answer relies on something that isn't in the output, it is guessing."
+    }
+   }
   },
   {
    "n": 14,
@@ -2441,7 +2666,8 @@
     "k8s.access-control",
     "k8s.pod-security",
     "k8s.network-policy",
-    "ops.least-privilege"
+    "ops.least-privilege",
+    "ai.prompt-injection"
    ],
    "principles": [
     "Every request passes three gates: who are you (authentication), may you do this (authorisation, usually RBAC), and does it meet policy (admission). Know which gate said no.",
@@ -2474,6 +2700,16 @@
       {
        "title": "Kubernetes v1.36 release announcement",
        "url": "https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/"
+      }
+     ]
+    },
+    {
+     "title": "GPU nodes run privileged helpers",
+     "body": "Giving containers a GPU relies on host components such as the NVIDIA Container Toolkit. In July 2025 a flaw in it (CVE-2025-23266, CVSS 9.0) let a three-line Dockerfile escape to root on the host. Patch GPU tooling like any other node component, and keep untrusted images off GPU nodes.",
+     "sources": [
+      {
+       "title": "Wiz: NVIDIAScape, a container escape in the NVIDIA Container Toolkit (CVE-2025-23266)",
+       "url": "https://wiz.io/blog/nvidia-ai-vulnerability-cve-2025-23266-nvidiascape"
       }
      ]
     }
@@ -2654,7 +2890,37 @@
       }
      }
     }
-   ]
+   ],
+   "ai": {
+    "summary": "AI adds two things to cluster security: agents that read cluster data and act on it, and the question of how much any automated tool should be allowed to do.",
+    "points": [
+     {
+      "kind": "risk",
+      "title": "Prompt injection through what the agent reads",
+      "body": "Models can't reliably tell instructions from data, so text planted in Pod logs, annotations, ConfigMaps or a ticket can steer an agent that reads it. In 2025 Invariant Labs showed a malicious public GitHub issue making an agent leak data from its user's private repositories; the same pattern applies to anything an operations agent reads.",
+      "sources": [
+       {
+        "title": "OWASP GenAI: LLM01:2025 Prompt Injection",
+        "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+       },
+       {
+        "title": "Invariant Labs: GitHub MCP exploited to access private repositories",
+        "url": "https://invariantlabs.ai/blog/mcp-github-vulnerability"
+       }
+      ]
+     },
+     {
+      "kind": "check",
+      "title": "Least privilege for every automated client",
+      "body": "No agent needs cluster-admin. Keep Secrets, `pods/exec`, impersonation and RBAC editing out of its Role, prefer read access with a person applying changes, and use Pod Security Admission and NetworkPolicies to contain anything it starts."
+     },
+     {
+      "kind": "use",
+      "title": "Reviewing policies and RBAC",
+      "body": "Assistants are good at explaining what a long ClusterRole or NetworkPolicy allows, which helps in reviews and audits, provided you confirm the answer with `kubectl auth can-i` and a test Pod."
+     }
+    ]
+   }
   },
   {
    "n": 16,
@@ -2668,7 +2934,7 @@
     "etcd needs a majority: 3 members tolerate 1 failure, 5 tolerate 2. Use odd numbers.",
     "Init with `--control-plane-endpoint=LB:6443 --upload-certs`; join more masters with `--control-plane --certificate-key`.",
     "Workers and kubelets talk to the load-balanced endpoint, not a single API server.",
-    "Restore etcd with `etcdctl snapshot restore --data-dir` and point the etcd static Pod at the new dir."
+    "Restore etcd with `etcdutl snapshot restore <file> --data-dir <new dir>` (etcd 3.6 removed `etcdctl snapshot restore`) and point the etcd static Pod at the new dir."
    ],
    "examples": [
     "sudo kubeadm init --control-plane-endpoint=k8s-lb:6443 --upload-certs",
@@ -2985,7 +3251,28 @@
      ],
      "explain": "The same routine (target, act, verify, record) is how changes are made safely in production."
     }
-   ]
+   ],
+   "ai": {
+    "summary": "AI assistants are not allowed in the CKA exam: the browser may open only the Kubernetes documentation and blog, the Helm documentation and, for the CKA, the Gateway API documentation. Use AI to practise more, not to practise less.",
+    "points": [
+     {
+      "kind": "use",
+      "title": "Fresh drills on demand",
+      "body": "An assistant can turn the domain list into new practice tasks, including a deliberately broken cluster to repair, so you are not memorising the same scenarios."
+     },
+     {
+      "kind": "check",
+      "title": "Speed comes from doing it unaided",
+      "body": "The exam rewards what you can do alone, under time pressure, with only the allowed documentation. If an assistant solves a drill for you, repeat it alone the next day, and practise finding pages on kubernetes.io quickly.",
+      "sources": [
+       {
+        "title": "Linux Foundation: resources allowed during certification exams",
+        "url": "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed"
+       }
+      ]
+     }
+    ]
+   }
   }
  ],
  "cards": [
@@ -3825,6 +4112,36 @@
    "front": "Pods reach Services by IP but not by name: check?",
    "back": "CoreDNS Pods/replicas, the kube-dns Service endpoints, and the coredns ConfigMap (Corefile).",
    "hot": true
+  },
+  {
+   "id": "cai5-1",
+   "chapter": 5,
+   "front": "An AI agent uses your kubeconfig. What can it do?",
+   "back": "Everything you can: it acts with your RBAC rights. Give it its own ServiceAccount with a minimal Role, and check it with `kubectl auth can-i --list --as=...`."
+  },
+  {
+   "id": "cai8-1",
+   "chapter": 8,
+   "front": "Quickest check that AI-written YAML suits your cluster?",
+   "back": "Render it (`helm template` or `kubectl kustomize`), then `kubectl apply --dry-run=server -f -`: the API server rejects unknown fields and versions it doesn't serve."
+  },
+  {
+   "id": "cai12-1",
+   "chapter": 12,
+   "front": "Dynamic Resource Allocation in one line?",
+   "back": "Pods claim devices such as GPUs by their attributes through ResourceClaims; drivers publish devices in ResourceSlices. Stable since v1.34."
+  },
+  {
+   "id": "cai13-1",
+   "chapter": 13,
+   "front": "What does K8sGPT send to a model, and what works without one?",
+   "back": "Its built-in analyzers find problems without any model; only their findings (optionally anonymised) go to a model, to be explained."
+  },
+  {
+   "id": "cai15-1",
+   "chapter": 15,
+   "front": "Prompt injection?",
+   "back": "Instructions hidden in data an agent reads (logs, issues, web pages, files) that steer it into misusing its permissions."
   }
  ],
  "questions": [
@@ -5386,6 +5703,76 @@
    ],
    "answer": 3,
    "explanation": "kubectl did exactly what it was told, in the wrong place. Check `kubectl config current-context` and the namespace before acting."
+  },
+  {
+   "id": "ai5-1",
+   "chapter": 5,
+   "kind": "design",
+   "question": "You connect an AI troubleshooting agent to a production cluster. Which setup follows least privilege?",
+   "options": [
+    "Your own kubeconfig, because you approve each command before it runs",
+    "A cluster-admin binding that you delete after each incident",
+    "A Role with every verb on Pods and none on Secrets",
+    "A ServiceAccount bound to a Role with get, list and watch on Pods, `pods/log` and events in the namespaces it supports"
+   ],
+   "answer": 3,
+   "explanation": "The agent gets its own identity with read-only access to exactly what it needs, and the audit log can tell it apart from you. Your kubeconfig gives it your rights; temporary cluster-admin is still cluster-admin; and every verb on Pods includes create and delete, so it could remove workloads or start a Pod that mounts any Secret or service account in the namespace."
+  },
+  {
+   "id": "ai8-1",
+   "chapter": 8,
+   "kind": "predict",
+   "question": "An assistant's values file sets `replicas: 2`, but the chart reads `replicaCount`, and the chart has no values schema. What happens on `helm install`?",
+   "options": [
+    "Helm fails with an unknown-field error",
+    "The API server rejects the Deployment",
+    "Helm maps `replicas` to `replicaCount` automatically",
+    "The release installs with the chart's default replica count; the unknown key is ignored"
+   ],
+   "answer": 3,
+   "explanation": "Values are just data passed to templates: a key no template reads has no effect, and without a values.schema.json nothing complains. This is why you compare an assistant's keys with `helm show values` and look at the rendered manifest."
+  },
+  {
+   "id": "ai12-1",
+   "chapter": 12,
+   "kind": "explain",
+   "question": "What does Dynamic Resource Allocation add over asking for `nvidia.com/gpu: 1`?",
+   "options": [
+    "Pods claim devices by their attributes through ResourceClaims, and drivers publish what each node offers in ResourceSlices",
+    "GPUs can be overcommitted like CPU",
+    "The kubelet can use GPUs without any driver",
+    "Pods can use a GPU on any node without being scheduled there"
+   ],
+   "answer": 0,
+   "explanation": "DRA, stable since v1.34, replaces opaque counts with structured requests that the scheduler matches against devices published by drivers. Devices still need drivers, can't be overcommitted like CPU, and a Pod still runs on the node that holds its device."
+  },
+  {
+   "id": "ai13-1",
+   "chapter": 13,
+   "kind": "diagnose",
+   "question": "An AI tool says a Pod is crash-looping because a ConfigMap is missing. `kubectl describe` shows Last State: Terminated, Reason: OOMKilled, Exit Code: 137. What next?",
+   "options": [
+    "Create the ConfigMap the tool suggested",
+    "Go with the evidence: the container ran out of memory, so look at its memory limit and usage, and treat the tool's answer as wrong",
+    "Delete the Pod so the tool can analyse a fresh one",
+    "Ask the tool again until two answers agree"
+   ],
+   "answer": 1,
+   "explanation": "OOMKilled with exit code 137 means the kernel killed the process for exceeding its memory limit. A missing ConfigMap would show up as a CreateContainerConfigError or a mount failure in the events, not as an OOM kill. Repeating the question doesn't create evidence."
+  },
+  {
+   "id": "ai15-1",
+   "chapter": 15,
+   "kind": "explain",
+   "question": "Why can an AI agent that only reads Pod logs still be dangerous, even if the logs contain no secrets?",
+   "options": [
+    "Reading logs requires cluster-admin",
+    "Text in the logs can contain instructions that steer the agent into using whatever other permissions it has",
+    "Logs are encrypted, so the agent has to decrypt them",
+    "Models can't parse log formats, so they guess"
+   ],
+   "answer": 1,
+   "explanation": "This is indirect prompt injection: whoever can write to something the agent reads can try to steer it. The damage depends on what else the agent can do, which is why its permissions should be as narrow as the task."
   }
  ],
  "papers": [
@@ -5422,8 +5809,8 @@
      "domain": "CA",
      "weight": 6,
      "context": "k8s-c1",
-     "prompt": "Using Helm, install chart 'ingress-nginx' from repo https://kubernetes.github.io/ingress-nginx as release 'edge' into a new namespace 'ingress', with controller.replicaCount=2.",
-     "solution": "helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx\nhelm repo update\nhelm install edge ingress-nginx/ingress-nginx -n ingress --create-namespace \\\n  --set controller.replicaCount=2\nhelm list -n ingress\nkubectl -n ingress get deploy"
+     "prompt": "Using Helm, install chart 'traefik' from repo https://traefik.github.io/charts as release 'edge' into a new namespace 'ingress', with deployment.replicas=2.",
+     "solution": "helm repo add traefik https://traefik.github.io/charts\nhelm repo update\nhelm install edge traefik/traefik -n ingress --create-namespace \\\n  --set deployment.replicas=2\nhelm list -n ingress\nkubectl -n ingress get deploy"
     },
     {
      "domain": "WS",
@@ -5724,7 +6111,7 @@
     "kubeadm upgrade plan|apply vX.Y.Z",
     "kubeadm upgrade node",
     "kubeadm certs check-expiration",
-    "etcdctl snapshot save|status (cert flags)"
+    "etcdctl snapshot save (cert flags) ; etcdutl snapshot status|restore"
    ]
   },
   {
