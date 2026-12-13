@@ -80,3 +80,40 @@ test("lifelong chapter sections validate and survive normalising", () => {
   const bad = structuredClone(p); bad.chapters[0].developments[0].date = "May"; bad.questions[0].kind = "guess"; bad.examLens = "on";
   assert.equal(validateRoom(bad).errors.length, 3);
 });
+
+test("How AI changes this: validates, survives normalising and is drawn grouped by kind", async () => {
+  const { aiHTML } = await import("../js/aisection.js");
+  const src = [{ title: "S", url: "https://example.org" }];
+  const ai = { summary: "AI drafts; you check.", points: [
+    { kind: "risk", title: "Invented packages", body: "Models name packages that don't exist.", sources: src },
+    { kind: "use", title: "Drafting commands", body: "Ask for a `find` command." },
+    { kind: "check", title: "Run it somewhere safe", body: "Read it first." }],
+    try: { title: "A cron line", ask: "Write a cron line for 02:30 daily.", check: "Read the five fields left to right." } };
+  const p = { spec: "studyroom/1", id: "ai", title: "AI", currentAsOf: "2026-12-13", domains: [{ id: "A", name: "A", weight: 100 }],
+    chapters: [{ n: 1, title: "One", domains: ["A"], summary: "s", points: ["p"], concepts: ["ai.verification"], ai }],
+    cards: [{ id: "c1", chapter: 1, front: "f", back: "b" }], questions: [{ id: "q1", chapter: 1, question: "q", options: ["a", "b"], answer: 0, explanation: "e" }] };
+  assert.deepEqual(validateRoom(p).errors, []);
+  assert.deepEqual(validateRoom(p).warnings.filter(w => /ai point/.test(w)), []);
+  assert.deepEqual(normalizeRoom(p).chapters[0].ai, ai, "normalizeRoom keeps the section");
+  const bad = structuredClone(p), b = bad.chapters[0].ai;
+  b.points[0].kind = "maybe"; b.try = { title: "T", ask: "A" }; b.points.push({ kind: "workload", title: "GPUs", body: "Need sources." });
+  const r = validateRoom(bad);
+  assert.equal(r.errors.length, 2, r.errors.join(" | "));
+  assert.ok(r.warnings.some(w => /ai point "GPUs" has no source/.test(w)), "risks and workloads should cite sources");
+  assert.match(validateRoom({ ...p, chapters: [{ ...p.chapters[0], ai: { points: [] } }] }).errors.join(), /ai needs points/);
+  assert.match(validateRoom({ ...p, chapters: [{ ...p.chapters[0], ai: ["not", "an object"] }] }).errors.join(), /ai must be an object/);
+  const html = aiHTML(ai, "2026-12-13");
+  assert.ok(html.indexOf("Where AI helps") < html.indexOf("New risk") && html.indexOf("New risk") < html.indexOf("What you still check"), "grouped in kind order");
+  assert.match(html, /<code>find<\/code>/); assert.match(html, /Try it with an assistant: A cron line/); assert.match(html, /Checked 13 December 2026/);
+  assert.match(aiHTML({ points: [{ kind: "use", title: "<b>x</b>", body: "y" }] }), /&lt;b&gt;x&lt;\/b&gt;/, "escapes text");
+  assert.equal(aiHTML(null), ""); assert.equal(aiHTML({ points: [] }), "");
+});
+
+test("the concept map has an AI area that builds on the operating principles", () => {
+  assert.ok(REG.areas.some(a => a.id === "ai"));
+  const ai = REG.concepts.filter(x => x.area === "ai").map(x => x.id);
+  for (const id of ["ai.assistants", "ai.verification", "ai.agents", "ai.prompt-injection", "ai.supply-chain", "ai.data-exposure", "ai.workloads", "ai.model-artifacts"]) assert.ok(ai.includes(id), id);
+  const byId = new Map(REG.concepts.map(x => [x.id, x]));
+  assert.ok(byId.get("ai.agents").requires.includes("ops.least-privilege"));
+  assert.ok(byId.get("ai.supply-chain").requires.includes("ops.supply-chain-trust"));
+});

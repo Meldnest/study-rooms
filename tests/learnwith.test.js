@@ -13,7 +13,7 @@ Store.load("test-cka");
 const fresh = () => Store.replace(blank());
 const ids = p => p.map(i => i.id);
 
-test("content is intact", () => { assert.equal(CARDS.length, 135); assert.ok(QS.length >= 90); assert.equal(audio.length, 14); });
+test("content is intact", () => { assert.equal(CARDS.length, 140); assert.ok(QS.length >= 90); assert.equal(audio.length, 14); });
 
 test("new learner starts with the briefing then chapter 1, in course order", () => {
   fresh();

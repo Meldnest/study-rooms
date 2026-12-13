@@ -1,6 +1,6 @@
 {
   "spec": "concepts/1",
-  "updated": "2026-12-10",
+  "updated": "2026-12-13",
   "about": "The shared concept map for every Study Room (docs/LIFELONG-LEARNING.md). Ids never change once published. requires lists direct prerequisites only.",
   "areas": [
     { "id": "linux", "title": "Linux foundations", "summary": "How a Linux system really works: the kernel and processes, files and storage, identity and security, networking, boot and services, and software." },
@@ -9,7 +9,8 @@
     { "id": "k8s", "title": "Kubernetes", "summary": "Declarative orchestration of containers across many machines." },
     { "id": "delivery", "title": "Delivery and automation", "summary": "Getting changes from a commit to production safely and repeatably." },
     { "id": "gitops", "title": "GitOps", "summary": "Running systems from desired state held in Git and reconciled by agents." },
-    { "id": "kernel", "title": "Kernel development", "summary": "How the Linux kernel is changed, built, tested and debugged, and how to work with the people who maintain it." }
+    { "id": "kernel", "title": "Kernel development", "summary": "How the Linux kernel is changed, built, tested and debugged, and how to work with the people who maintain it." },
+    { "id": "ai", "title": "AI in operations", "summary": "Working alongside AI: using assistants well, checking what they produce, giving agents only the access they need, and running AI workloads on the same platforms." }
   ],
   "concepts": [
     { "id": "linux.kernel-syscalls", "area": "linux", "group": "The kernel and processes", "title": "The kernel and system calls", "summary": "Only the kernel touches hardware, memory and other processes; programs ask it for those through system calls, and that one boundary explains privilege, crashes and much of performance.", "requires": [] },
@@ -156,6 +157,17 @@
     { "id": "kernel.source", "area": "kernel", "group": "Building and testing", "title": "Finding your way around the source", "summary": "The tree is organised by subsystem; MAINTAINERS, git history and the in-tree documentation tell you who owns code and why it looks the way it does.", "requires": ["kernel.process"] },
     { "id": "kernel.build", "area": "kernel", "group": "Building and testing", "title": "Configuring and building kernels", "summary": "Kconfig decides what is built in, built as a module or left out; kbuild turns that into images and modules, and the boot loader decides which kernel runs.", "requires": ["kernel.source", "linux.kernel-modules", "linux.boot"] },
     { "id": "kernel.testing", "area": "kernel", "group": "Building and testing", "title": "Testing kernel changes", "summary": "Compile tests, static checkers, KUnit and kselftest, then automated bots: test before you send, and expect others to test what you sent.", "requires": ["kernel.build"] },
-    { "id": "kernel.debugging", "area": "kernel", "group": "Building and testing", "title": "Debugging the kernel", "summary": "Oops messages, decoded stack traces, dynamic debug, ftrace and debug options such as KASAN and lockdep turn crashes and hangs into bugs you can find.", "requires": ["kernel.testing", "linux.kernel-syscalls"] }
+    { "id": "kernel.debugging", "area": "kernel", "group": "Building and testing", "title": "Debugging the kernel", "summary": "Oops messages, decoded stack traces, dynamic debug, ftrace and debug options such as KASAN and lockdep turn crashes and hangs into bugs you can find.", "requires": ["kernel.testing", "linux.kernel-syscalls"] },
+
+    { "id": "ai.assistants", "area": "ai", "group": "Working with AI", "title": "AI assistants for technical work", "summary": "Language-model assistants draft commands, configuration, code and explanations from patterns in their training data and the context you give them. They are fast and often right, but they can be confidently wrong, out of date or unaware of your system, so treat what they produce as a draft.", "requires": [] },
+    { "id": "ai.verification", "area": "ai", "group": "Working with AI", "title": "Checking AI output", "summary": "Treat AI output like a change from a contributor you don't know: read it, run it somewhere safe first, check its claims against primary documentation, and confirm that every package, flag and API it names exists. Knowing how the system works underneath is what makes the check quick.", "requires": ["ai.assistants", "ops.change-safety"] },
+    { "id": "ai.data-exposure", "area": "ai", "group": "Working with AI", "title": "What you share with a model", "summary": "Prompts, logs and files sent to a hosted model leave your control: secrets, personal data and internal details can be stored or logged where your policy does not allow. Redact before you paste, and use approved or local models for sensitive material.", "requires": ["ai.assistants"] },
+
+    { "id": "ai.agents", "area": "ai", "group": "Agents and security", "title": "AI agents and excessive agency", "summary": "An agent is a model that can use tools: a shell, an API, a browser. It acts with whatever permissions it is given, so give it the least it needs, keep destructive actions behind a human approval, and separate environments so that a mistake cannot reach production.", "requires": ["ai.assistants", "ops.least-privilege"] },
+    { "id": "ai.prompt-injection", "area": "ai", "group": "Agents and security", "title": "Prompt injection", "summary": "Models cannot reliably tell instructions from data, so text in an issue, web page, log or file can steer an agent that reads it. An agent that reads untrusted input and also holds secrets or write access can be turned against its owner.", "requires": ["ai.agents"] },
+    { "id": "ai.supply-chain", "area": "ai", "group": "Agents and security", "title": "AI and the software supply chain", "summary": "AI adds new supply-chain risks: package names that models invent and attackers then register, AI tools and extensions as attack targets, and models as dependencies. The defences are the usual ones applied more strictly: pin, verify, scan and review.", "requires": ["ops.supply-chain-trust", "ai.verification"] },
+
+    { "id": "ai.workloads", "area": "ai", "group": "Running AI", "title": "AI workloads on shared infrastructure", "summary": "Training and serving models need accelerators such as GPUs, very large artefacts, and fast storage and networks. Platforms are adding ways to request devices by their properties, to schedule groups of Pods together and to route requests by model.", "requires": ["containers.runtimes", "k8s.scheduling"] },
+    { "id": "ai.model-artifacts", "area": "ai", "group": "Running AI", "title": "Models as versioned artefacts", "summary": "A model is a large binary artefact with its own provenance, licence and version. Packaging models as OCI artefacts lets teams store, sign, scan and promote them with the same registries and pipelines they already use for images.", "requires": ["containers.oci", "delivery.artifacts"] }
   ]
 }

@@ -165,6 +165,12 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;p
 .try h3{margin-top:4px}.try details{margin-top:6px}.try summary{cursor:pointer;color:var(--blue-ink);min-height:32px;padding:4px 0}
 .chal{border-left:4px solid var(--warn);padding:2px 0 2px 12px;margin:12px 0}.chal p{margin:4px 0}
 .devs{list-style:none;padding:0}.devs li{margin:12px 0}
+/* How AI changes this: one card per point, tagged by kind (use, risk, check, workload) */
+.aipts{display:grid;gap:10px;margin:10px 0}
+.aip{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:var(--r-sm);padding:8px 14px 10px;background:var(--card)}
+.aip h3{margin:6px 0 2px}.aip p{margin:4px 0}
+.aip.k-risk{border-left-color:var(--warn)}.aip.k-check{border-left-color:var(--ok)}.aip.k-workload{border-left-color:var(--mut)}
+.aip.k-risk .tag{color:var(--warn-ink);background:var(--warnbg)}.aip.k-check .tag{color:var(--ok);background:var(--okbg)}
 .src{display:block;font-size:13px;color:var(--mut);margin-top:3px}
 .clinks{margin:10px 0}.clinks p{margin:6px 0}
 /* figures (js/figures.js): drawn from data, themed by the variables above */

@@ -12,6 +12,7 @@ The Linux rooms (LFCS and LFS203) were the pilot; the other rooms are moving ove
 4. **Current, dated and sourced.** Anything that describes the world as it is now (a release, a default, an incident, a deadline) carries a date and a source. Rooms record when they were last checked, and the app flags sections that are more than a year old.
 5. **Reviews for life, not for a week.** Spaced review keeps going: 1, 3, 7, 21, 60, 180 and 365 days, then yearly.
 6. **Understanding over recall.** Questions are tagged by what they ask of the learner (recall, explain, predict, diagnose, design), and each chapter has predict-then-check experiments that build a working mental model.
+7. **AI changes the work, not the fundamentals.** Where AI really changes how a topic is practised, the chapter says how: what people use it for, the new risks, what a person must still check, and how AI workloads change the technology. The fundamentals are what let a learner check an assistant's answer.
 
 ## Chapter sections
 
@@ -28,6 +29,7 @@ All new fields are optional and backward compatible: a room without them renders
 | `examples` | Work scenarios | Ticket, on-call, change and audit scenarios, then the commands. | A realistic situation line, then commands that run. |
 | `challenges` | Operational challenges today | `{ title, body, sources? }`: what makes this hard at scale or in production now. | Current practice, not textbook history. |
 | `developments` | What's changing | `{ title, date, body, sources }`: releases, defaults and deadlines. | Every item dated (YYYY-MM) with at least one primary source. |
+| `ai` | How AI changes this | `{ summary?, points: [{ kind, title, body, sources? }], try?: { title, ask, check } }`. Kinds: `use` (where AI helps), `risk` (new risks), `check` (what a person must still check), `workload` (how AI workloads change the technology). `try` is something to ask an assistant and how to verify the answer. | Only in chapters where AI really changes the work. 2–4 points; risks and workloads name real tools or incidents with a source. No hype, no predictions. |
 | `transfer` | Apply it elsewhere | Where the same idea appears in other systems (cloud, Kubernetes, networks, other OSes). | Name the shared principle, not just the tool. |
 | `deeper` | Go deeper | `{ title, url, note? }`: primary sources (man pages, specifications, upstream docs, papers). | Primary over secondary; https only. |
 | `figures` | How it works underneath | Diagrams drawn by the app, with tap-to-explain notes. | See [ENGAGEMENT.md](ENGAGEMENT.md). |
@@ -88,6 +90,7 @@ Chapter reviews and flashcards share one schedule: 1, 3, 7, 21, 60, 180 and 365 
 - The mechanism, in plain words, with one concrete example (a file, a packet, a process).
 - At least one predict-then-check experiment that a learner can run on a throw-away VM.
 - Operational challenges from current practice: scale, security, reliability, cost, automation and AI-assisted operations where relevant.
+- How AI changes this, where it does: one point each on use, risk and what to check is usually enough. Prefer named incidents and studies with sources over general claims, and end with something the learner can verify from first principles.
 - Developments with a month, a source and why it matters to an operator.
 - Transfer: name the same principle in at least one other system.
 - A figure where structure matters, one or two activities, and an incident where the chapter meets production ([ENGAGEMENT.md](ENGAGEMENT.md)).
@@ -100,7 +103,11 @@ Chapter reviews and flashcards share one schedule: 1, 3, 7, 21, 60, 180 and 365 
 2. **Containers** (LFS253): builds on namespaces, control groups and filesystems. Done (team room, 10 December 2026).
 3. **Kubernetes** (CKA): builds on containers, networking and declarative desired state. Done: 21 Kubernetes concepts, all 17 chapters, with figures, activities and incidents.
 4. **Delivery** (LFS261, LFS267, LFS268): builds on version control, automation and change safety. Done (team rooms, 10 December 2026).
-5. **GitOps** (CAPA, CGOA): builds on Kubernetes controllers and desired state. CAPA done (team room, 10 December 2026); CGOA follows.
+5. **GitOps** (CAPA, CGOA): builds on Kubernetes controllers and desired state. Done (team rooms, 10 December 2026).
 6. **Kernel development** (LFD103): builds on the kernel, system calls and modules. Done (team room, 10 December 2026).
 
 Each step adds its area to the concept map, then rebuilds the room in this format, with figures, activities and incidents ([ENGAGEMENT.md](ENGAGEMENT.md)).
+
+## AI across the rooms
+
+From December 2026 the rooms are reviewed for relevance and given a "How AI changes this" section in the chapters where AI matters, plus AI items in Operational challenges and What's changing where they are operational facts. The CKA room was the first (seven chapters). The concept map gained an **AI in operations** area (`ai.*`: assistants, checking AI output, what you share with a model, agents and excessive agency, prompt injection, AI and the supply chain, AI workloads, models as artefacts), so the same ideas link up across Linux, containers, Kubernetes, delivery, GitOps and kernel rooms.
