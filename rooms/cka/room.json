@@ -922,7 +922,7 @@
    "examples": [
     "kubectl create job pi --image=perl -- perl -Mbignum=bpi -wle 'print bpi(200)'",
     "kubectl create cronjob tick --image=busybox --schedule='*/5 * * * *' -- date",
-    "kubectl autoscale deployment web --cpu-percent=70 --min=2 --max=6",
+    "kubectl autoscale deployment web --cpu=70% --min=2 --max=6",
     "kubectl create pdb web-pdb --selector=app=web --min-available=1"
    ],
    "concepts": [
@@ -944,7 +944,7 @@
     {
      "title": "Make the HPA show <unknown>",
      "predict": "You autoscale a Deployment whose container has no CPU request. What does `kubectl get hpa` show, and what changes once you add a request?",
-     "steps": "kubectl create deployment burn --image=registry.k8s.io/hpa-example\nkubectl autoscale deployment burn --cpu-percent=50 --min=1 --max=5\nsleep 60; kubectl get hpa burn\nkubectl set resources deployment burn --requests=cpu=200m\nsleep 90; kubectl get hpa burn\nkubectl describe hpa burn | tail -5",
+     "steps": "kubectl create deployment burn --image=registry.k8s.io/hpa-example\nkubectl autoscale deployment burn --cpu=50% --min=1 --max=5\nsleep 60; kubectl get hpa burn\nkubectl set resources deployment burn --requests=cpu=200m\nsleep 90; kubectl get hpa burn\nkubectl describe hpa burn | tail -5",
      "explain": "Without a request the target shows <unknown>: usage can't be a percentage of nothing. With a request (and metrics-server running) it shows a real percentage. The events in `describe` say exactly what is missing."
     }
    ],
@@ -5831,7 +5831,7 @@
      "weight": 5,
      "context": "k8s-c1",
      "prompt": "Deployment 'api' in 'prod' must scale between 2 and 8 replicas targeting 60% CPU. Its container has no CPU request; set it to 200m first.",
-     "solution": "kubectl -n prod set resources deploy/api --requests=cpu=200m\nkubectl -n prod autoscale deploy api --min=2 --max=8 --cpu-percent=60\nkubectl -n prod get hpa"
+     "solution": "kubectl -n prod set resources deploy/api --requests=cpu=200m\nkubectl -n prod autoscale deploy api --min=2 --max=8 --cpu=60%\nkubectl -n prod get hpa"
     },
     {
      "domain": "SN",
